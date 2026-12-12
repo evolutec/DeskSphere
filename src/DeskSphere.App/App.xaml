@@ -363,6 +363,9 @@
             </Setter>
         </Style>
 
+        <!-- ================= RESSOURCES ================= -->
+        <BitmapImage x:Key="AppLogo" UriSource="Assets/logo.webp" />
+
         <!-- ================= WINDOW PAR DEFAUT ================= -->
         <Style TargetType="{x:Type Window}">
             <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
