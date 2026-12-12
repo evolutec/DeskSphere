@@ -46,11 +46,23 @@ public partial class MainWindow : Window
     /// évite d'écraser un lien créé entre-temps dans l'onglet Bureaux virtuels (bug réel observé).</summary>
     private Guid? _loadedVdGuid;
     private DesktopProfile? _selected;
+    private string _currentTheme = "Dark";
+    private string _currentBundle = "Classique";
+
+    // DwmSetWindowAttribute pour colorer la barre de titre (Windows 10 2004+ / 11)
+    private const int DWMWA_CAPTION_COLOR = 35;
+    private const int DWMWA_BORDER_COLOR = 34;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref uint attrValue, int attrSize);
 
 
     public MainWindow()
     {
         InitializeComponent();
+
+        // Colore la barre de titre avec l'accent actuel
+        ApplyWindowCaptionColor();
 
         _store = new DeskStore();
         _runner = new AutomationRunner(_store);
@@ -152,6 +164,21 @@ public partial class MainWindow : Window
         RefreshSchedules();
         RefreshState();
         Loaded += (_, _) => RefreshState();
+
+        // Initialisation des paramètres affichés (choix sauvegardé, défaut sombre / indigo)
+        string savedTheme = _store.GetMeta("ui.theme") ?? "Dark";
+        string savedAccent = _store.GetMeta("ui.accent") ?? "#6366F1";
+        _currentTheme = savedTheme;
+
+        ApplyTheme(savedTheme);
+        ApplyAccentColor(savedAccent);
+        UpdateThemeButtonStates(savedTheme);
+        UpdateAccentButtonStates(savedAccent);
+
+        string savedBundle = _store.GetMeta("ui.bundle") ?? "Classique";
+        _currentBundle = savedBundle;
+        ApplyBundle(savedBundle);
+        UpdateBundleButtonStates(savedBundle);
     }
 
     // ---------- Profils ----------
@@ -1378,8 +1405,17 @@ public partial class MainWindow : Window
             StateInfo.Text = $"Build Windows : {_virtualDesktops.Build} · Agent : session utilisateur (sans admin) · Bureau virtuel courant : {vdCurrent}";
 
             string logFile = Path.Combine(DeskPaths.LogsDir, $"desksphere-{DateTime.Now:yyyyMMdd}.log");
-            LogBox.Text = File.Exists(logFile) ? File.ReadAllText(logFile) : "(journal vide)";
-            LogBox.ScrollToEnd();
+            if (File.Exists(logFile))
+            {
+                var lines = File.ReadAllLines(logFile);
+                var last50 = lines.Skip(Math.Max(0, lines.Length - 50)).Reverse().ToArray();
+                LogBox.Text = $"Journal (limité aux 50 dernières lignes, plus récent en haut) :\n" + string.Join("\n", last50);
+                LogBox.ScrollToHome();
+            }
+            else
+            {
+                LogBox.Text = "Journal vide.";
+            }
         }
         catch (Exception ex)
         {
@@ -1470,6 +1506,361 @@ public partial class MainWindow : Window
     private void SetStatus(string text) => StatusText.Text = text;
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+
+    // ---------- Paramètres (thème + accent) ----------
+
+    private void ThemeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        string tag = button.Tag?.ToString() ?? "Dark";
+        _currentTheme = tag;
+        ApplyTheme(tag);
+        _store.SetMeta("ui.theme", tag);
+        _store.Audit("ui.theme.changed", JsonSerializer.Serialize(new { theme = tag }));
+        UpdateThemeButtonStates(tag);
+    }
+
+    private void UpdateThemeButtonStates(string activeTag)
+    {
+        SetThemeButtonStyle(BtnThemeDark, activeTag == "Dark");
+        SetThemeButtonStyle(BtnThemeLight, activeTag == "Light");
+        SetThemeButtonStyle(BtnThemeSystem, activeTag == "System");
+    }
+
+    private void SetThemeButtonStyle(Button? button, bool active)
+    {
+        if (button is null) return;
+        var resources = Application.Current.Resources;
+        if (active)
+        {
+            button.Background = new SolidColorBrush((Color)resources["DsAccentColor"]!);
+            button.BorderBrush = new SolidColorBrush((Color)resources["DsAccentColor"]!);
+            button.Foreground = Brushes.White;
+        }
+        else
+        {
+            button.Background = Brushes.Transparent;
+            button.BorderBrush = new SolidColorBrush((Color)resources["DsBorderColor"]!);
+            button.Foreground = new SolidColorBrush((Color)resources["DsMutedColor"]!);
+        }
+    }
+
+    private void AccentButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        string hex = button.Tag?.ToString() ?? "#6366F1";
+        ApplyAccentColor(hex);
+        ApplyWindowCaptionColor();
+        _store.SetMeta("ui.accent", hex);
+        _store.Audit("ui.accent.changed", JsonSerializer.Serialize(new { accent = hex }));
+        UpdateAccentButtonStates(hex);
+    }
+
+    private void UpdateAccentButtonStates(string activeHex)
+    {
+        SetAccentButtonStyle(BtnAccentIndigo, activeHex == "#6366F1");
+        SetAccentButtonStyle(BtnAccentBleu, activeHex == "#3B82F6");
+        SetAccentButtonStyle(BtnAccentEmerade, activeHex == "#10B981");
+        SetAccentButtonStyle(BtnAccentRose, activeHex == "#EC4899");
+        SetAccentButtonStyle(BtnAccentOrange, activeHex == "#F59E0B");
+        SetAccentButtonStyle(BtnAccentViolet, activeHex == "#A855F7");
+    }
+
+    private void SetAccentButtonStyle(Button? button, bool active)
+    {
+        if (button is null) return;
+        var resources = Application.Current.Resources;
+        var tag = button.Tag?.ToString() ?? "#6366F1";
+        var color = System.Windows.Media.ColorConverter.ConvertFromString(tag) as System.Windows.Media.Color?;
+        if (color is null) return;
+
+        if (active)
+        {
+            button.Background = new SolidColorBrush(color.Value);
+            button.BorderBrush = new SolidColorBrush(color.Value);
+            button.Foreground = Brushes.White;
+        }
+        else
+        {
+            button.Background = new SolidColorBrush(color.Value);
+            button.BorderBrush = new SolidColorBrush((Color)resources["DsBorderColor"]!);
+            button.Foreground = Brushes.White;
+        }
+        button.Opacity = active ? 1.0 : 0.55;
+    }
+
+    // ----- Bundles de couleurs -----
+
+    private record BundleColors(string Name, string Accent, string Bg, string Surface, string Panel, string Foreground,
+        string Muted, string Border, string BorderHover);
+
+    private static readonly Dictionary<string, BundleColors> Bundles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Classique"] = new BundleColors("Classique", "#6366F1", "#0A0B10", "#14151B", "#1E1F26", "#F5F5F5",
+            "#9CA0A8", "#2C2E36", "#3E4049"),
+        ["Sunrise"] = new BundleColors("Sunrise", "#F59E0B", "#FFF7ED", "#FED7AA", "#FFEDD5", "#7C2D12",
+            "#C2410C", "#FDBA74", "#FB923C"),
+        ["Forest"] = new BundleColors("Forest", "#10B981", "#ECFDF5", "#D1FAE5", "#A7F3D0", "#064E3B",
+            "#047857", "#86EFAC", "#34D399"),
+        ["Ocean"] = new BundleColors("Ocean", "#0EA5E9", "#F0F9FF", "#E0F2FE", "#BAE6FD", "#0C4A6E",
+            "#0369A1", "#7DD3FC", "#38BDF8"),
+        ["Midnight"] = new BundleColors("Midnight", "#A855F7", "#0B0C10", "#14161C", "#1E1F2B", "#F3E8FF",
+            "#A78BFA", "#2E1065", "#6D28D9"),
+        ["Aurora"] = new BundleColors("Aurora", "#EC4899", "#0A0A0C", "#141418", "#1E1E26", "#F9A8D4",
+            "#C45499", "#2C2C36", "#3E3E49"),
+    };
+
+    private void BundleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        string tag = button.Tag?.ToString() ?? "Classique";
+        _currentBundle = tag;
+        ApplyBundle(tag);
+        _store.SetMeta("ui.bundle", tag);
+        _store.Audit("ui.bundle.changed", JsonSerializer.Serialize(new { bundle = tag }));
+        UpdateBundleButtonStates(tag);
+    }
+
+    private void ApplyBundle(string bundleKey)
+    {
+        if (!Bundles.TryGetValue(bundleKey, out var bc)) return;
+
+        var resources = Application.Current.Resources;
+
+        SetColor(resources, "DsAccentColor", ParseHex(bc.Accent));
+        SetColor(resources, "DsBgColor", ParseHex(bc.Bg));
+        SetColor(resources, "DsSurfaceColor", ParseHex(bc.Surface));
+        SetColor(resources, "DsPanelColor", ParseHex(bc.Panel));
+        SetColor(resources, "DsForegroundColor", ParseHex(bc.Foreground));
+        SetColor(resources, "DsMutedColor", ParseHex(bc.Muted));
+        SetColor(resources, "DsBorderColor", ParseHex(bc.Border));
+        SetColor(resources, "DsBorderHoverColor", ParseHex(bc.BorderHover));
+
+        // Déduire les variantes accent à partir de la couleur principale
+        var accent = ParseHex(bc.Accent);
+        byte r = (byte)Math.Max(0, accent.R - 20);
+        byte g = (byte)Math.Max(0, accent.G - 20);
+        byte b = (byte)Math.Max(0, accent.B - 20);
+        SetColor(resources, "DsAccentHoverColor", r, g, b);
+        r = (byte)Math.Max(0, accent.R - 40);
+        g = (byte)Math.Max(0, accent.G - 40);
+        b = (byte)Math.Max(0, accent.B - 40);
+        SetColor(resources, "DsAccentActiveColor", r, g, b);
+
+        // Déterminer le mode thème associé (clair pour Sunrise/Forest/Ocean, sombre pour les autres)
+        string theme = bundleKey == "Sunrise" || bundleKey == "Forest" || bundleKey == "Ocean" ? "Light" : "Dark";
+        _currentTheme = theme;
+
+        RecreateBrushes(resources);
+        ForceVisualRefresh(this);
+        ApplyWindowCaptionColor();
+        UpdateThemeButtonStates(_currentTheme);
+        UpdateAccentButtonStates(bc.Accent);
+        UpdateBundleButtonStates(bundleKey);
+    }
+
+    private static System.Windows.Media.Color ParseHex(string hex)
+    {
+        var c = System.Windows.Media.ColorConverter.ConvertFromString(hex) as System.Windows.Media.Color?;
+        return c ?? System.Windows.Media.Colors.Indigo;
+    }
+
+    private void UpdateBundleButtonStates(string activeKey)
+    {
+        SetBundleButtonStyle(BtnBundleClassique, activeKey == "Classique");
+        SetBundleButtonStyle(BtnBundleSunrise, activeKey == "Sunrise");
+        SetBundleButtonStyle(BtnBundleForest, activeKey == "Forest");
+        SetBundleButtonStyle(BtnBundleOcean, activeKey == "Ocean");
+        SetBundleButtonStyle(BtnBundleMidnight, activeKey == "Midnight");
+        SetBundleButtonStyle(BtnBundleAurora, activeKey == "Aurora");
+    }
+
+    private void SetBundleButtonStyle(Button? button, bool active)
+    {
+        if (button is null) return;
+        var resources = Application.Current.Resources;
+        if (active)
+        {
+            button.Background = new SolidColorBrush((Color)resources["DsAccentColor"]!);
+            button.BorderBrush = new SolidColorBrush((Color)resources["DsAccentColor"]!);
+            button.Foreground = Brushes.White;
+        }
+        else
+        {
+            button.Background = Brushes.Transparent;
+            button.BorderBrush = new SolidColorBrush((Color)resources["DsBorderColor"]!);
+            button.Foreground = new SolidColorBrush((Color)resources["DsMutedColor"]!);
+        }
+    }
+
+    private void ApplyTheme(string mode)
+    {
+        var resources = Application.Current.Resources;
+        if (mode == "Light")
+        {
+            SetColor(resources, "DsBgColor", 243, 244, 246);
+            SetColor(resources, "DsSurfaceColor", 229, 231, 235);
+            SetColor(resources, "DsPanelColor", 255, 255, 255);
+            SetColor(resources, "DsForegroundColor", 17, 24, 39);
+            SetColor(resources, "DsMutedColor", 107, 114, 128);
+            SetColor(resources, "DsBorderColor", 209, 213, 219);
+            SetColor(resources, "DsBorderHoverColor", 156, 163, 175);
+        }
+        else if (mode == "System")
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                bool isLight = key?.GetValue("AppsUseLightTheme") is int v && v == 1;
+                ApplyTheme(isLight ? "Light" : "Dark");
+            }
+            catch { ApplyTheme("Dark"); }
+            return;
+        }
+        else // Dark
+        {
+            SetColor(resources, "DsBgColor", 10, 11, 16);
+            SetColor(resources, "DsSurfaceColor", 20, 21, 27);
+            SetColor(resources, "DsPanelColor", 30, 31, 38);
+            SetColor(resources, "DsForegroundColor", 245, 245, 245);
+            SetColor(resources, "DsMutedColor", 156, 160, 168);
+            SetColor(resources, "DsBorderColor", 44, 46, 54);
+            SetColor(resources, "DsBorderHoverColor", 62, 64, 73);
+        }
+
+        RecreateBrushes(resources);
+        ForceVisualRefresh(this);
+        ApplyWindowCaptionColor();
+        UpdateThemeButtonStates(mode);
+        UpdateBundleButtonStates(_currentBundle);
+    }
+
+    private void ApplyAccentColor(string hex)
+    {
+        var color = System.Windows.Media.ColorConverter.ConvertFromString(hex) as System.Windows.Media.Color?;
+        if (color is null) return;
+
+        var resources = Application.Current.Resources;
+        SetColor(resources, "DsAccentColor", color.Value.R, color.Value.G, color.Value.B);
+        byte r = (byte)Math.Max(0, color.Value.R - 20);
+        byte g = (byte)Math.Max(0, color.Value.G - 20);
+        byte b = (byte)Math.Max(0, color.Value.B - 20);
+        SetColor(resources, "DsAccentHoverColor", r, g, b);
+        r = (byte)Math.Max(0, color.Value.R - 40);
+        g = (byte)Math.Max(0, color.Value.G - 40);
+        b = (byte)Math.Max(0, color.Value.B - 40);
+        SetColor(resources, "DsAccentActiveColor", r, g, b);
+
+        RecreateBrushes(resources);
+        ForceVisualRefresh(this);
+        ApplyWindowCaptionColor();
+        UpdateThemeButtonStates(_currentTheme);
+        UpdateAccentButtonStates(hex);
+        UpdateBundleButtonStates(_currentBundle);
+    }
+
+    private static void SetColor(System.Windows.ResourceDictionary resources, string key, byte r, byte g, byte b)
+    {
+        resources[key] = System.Windows.Media.Color.FromRgb(r, g, b);
+    }
+
+    private static void SetColor(System.Windows.ResourceDictionary resources, string key, System.Windows.Media.Color color)
+    {
+        resources[key] = color;
+    }
+
+    /// <summary>Recrée tous les SolidColorBrush dans le dictionnaire avec les couleurs actuelles.</summary>
+    private static void RecreateBrushes(System.Windows.ResourceDictionary resources)
+    {
+        var mappings = new[]
+        {
+            ("DsBackground", "DsBgColor"),
+            ("DsSurface", "DsSurfaceColor"),
+            ("DsPanel", "DsPanelColor"),
+            ("DsBorder", "DsBorderColor"),
+            ("DsBorderHover", "DsBorderHoverColor"),
+            ("DsForeground", "DsForegroundColor"),
+            ("DsTextLight", "DsTextLightColor"),
+            ("DsMuted", "DsMutedColor"),
+            ("DsAccent", "DsAccentColor"),
+            ("DsAccentHover", "DsAccentHoverColor"),
+            ("DsAccentActive", "DsAccentActiveColor"),
+            ("DsSuccess", "DsSuccessColor"),
+            ("DsDanger", "DsDangerColor"),
+            ("DsWarning", "DsWarningColor"),
+        };
+        foreach (var (brushKey, colorKey) in mappings)
+        {
+            if (resources[colorKey] is System.Windows.Media.Color color)
+            {
+                resources[brushKey] = new System.Windows.Media.SolidColorBrush(color);
+            }
+        }
+    }
+
+    /// <summary>Force le rafraîchissement complet de l'arbre visuel pour que DynamicResource se ré-évalue.</summary>
+    private static void ForceVisualRefresh(System.Windows.DependencyObject root)
+    {
+        if (root == null) return;
+
+        // Invalider tout l'arbre visuel
+        InvalidateVisualTree(root);
+
+        // Forcer la mise à jour du layout
+        if (root is System.Windows.FrameworkElement fe)
+        {
+            fe.UpdateLayout();
+        }
+
+        // Rafraîchir la fenêtre principale
+        var mainWindow = Application.Current.MainWindow;
+        if (mainWindow != null && mainWindow != root)
+        {
+            mainWindow.InvalidateVisual();
+            mainWindow.UpdateLayout();
+        }
+    }
+
+    private static void InvalidateVisualTree(System.Windows.DependencyObject root)
+    {
+        if (root == null) return;
+        int children = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < children; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is System.Windows.FrameworkElement fe)
+            {
+                fe.InvalidateVisual();
+                fe.UpdateLayout();
+            }
+            InvalidateVisualTree(child);
+        }
+        if (root is System.Windows.FrameworkElement feRoot)
+        {
+            feRoot.InvalidateVisual();
+            feRoot.UpdateLayout();
+        }
+    }
+
+    /// <summary>Colore la barre de titre de la fenêtre (DWM) avec la couleur de fond de l'app (noir en thème sombre).</summary>
+    private void ApplyWindowCaptionColor()
+    {
+        try
+        {
+            var brush = Application.Current.Resources["DsBackground"] as System.Windows.Media.SolidColorBrush;
+            if (brush is null) return;
+            var c = brush.Color;
+            // COLORREF = 0x00BBGGR
+            uint colorRef = (uint)(c.B << 16 | c.G << 8 | c.R);
+            var hwnd = new WindowInteropHelper(this).EnsureHandle();
+            DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref colorRef, sizeof(uint));
+            DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref colorRef, sizeof(uint));
+        }
+        catch
+        {
+            // DWM non disponible ou ancienne version de Windows : on garde le thème système
+        }
+    }
 
     protected override void OnClosing(CancelEventArgs e)
     {

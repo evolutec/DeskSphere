@@ -15,7 +15,7 @@
     <ProjectReference Include="..\DeskSphere.Core\DeskSphere.Core.csproj" />
     <ProjectReference Include="..\DeskSphere.Windows\DeskSphere.Windows.csproj" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
-    <Resource Include="Assets\logo.webp" />
-    <Resource Include="Resources\deskSphere.webp" />
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Resources\deskSphere.png" />
   </ItemGroup>
 </Project>

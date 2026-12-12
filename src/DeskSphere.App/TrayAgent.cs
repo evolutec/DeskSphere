@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
 using DeskSphere.Core;
 using Forms = System.Windows.Forms;
 
@@ -36,7 +39,7 @@ public sealed class TrayAgent : IDisposable
 
         _icon = new Forms.NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = LoadDeskSphereIcon(),
             Text = "DeskSphere",
             ContextMenuStrip = menu,
             Visible = true,
@@ -71,6 +74,27 @@ public sealed class TrayAgent : IDisposable
     {
         try { _icon.ShowBalloonTip(3000, title, message, Forms.ToolTipIcon.Info); }
         catch { /* bulle indisponible : le journal garde la trace */ }
+    }
+
+    /// <summary>Charge l'icône DeskSphere (PNG embarqué) pour la zone de notification.</summary>
+    private static Icon LoadDeskSphereIcon()
+    {
+        try
+        {
+            var uri = new Uri("pack://application:,,,/Resources/deskSphere.png");
+            var streamInfo = Application.GetResourceStream(uri);
+            if (streamInfo == null || streamInfo.Stream == null)
+                return SystemIcons.Application;
+            using var src = new System.Drawing.Bitmap(streamInfo.Stream);
+            // Zone de notification : 32 px couvre 100 % et haut DPI, Windows réadapte si besoin.
+            using var resized = new System.Drawing.Bitmap(src, new System.Drawing.Size(32, 32));
+            var hicon = resized.GetHicon();
+            return Icon.FromHandle(hicon);
+        }
+        catch
+        {
+            return SystemIcons.Application;
+        }
     }
 
     public void Dispose()
