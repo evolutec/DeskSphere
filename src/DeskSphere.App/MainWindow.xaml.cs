@@ -1,0 +1,1496 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using DeskSphere.Core;
+using DeskSphere.Windows;
+
+namespace DeskSphere.App;
+
+public partial class MainWindow : Window
+{
+    private readonly DeskStore _store;
+    private readonly VirtualDesktopService _virtualDesktops = new();
+    private readonly IconLayoutService _icons = new();
+    private readonly IconVisibilityService _iconVisibility = new();
+    private readonly DesktopFolderService _folders = new();
+    private readonly AutomationRunner _runner;
+    private readonly SwitchOrchestrator _orchestrator;
+    private readonly TrayAgent _tray;
+    private readonly DispatcherTimer _schedulerTimer;
+    private readonly DispatcherTimer _vdSyncTimer;
+    private readonly DispatcherTimer _layoutCaptureTimer;
+    // État capture continue (voir ContinuousLayoutCapture_Tick)
+    private string? _contCaptureActiveId;
+    private string? _contCaptureLastKey;
+    private int _contCaptureStablePolls;
+    private DateTime _contCaptureSuppressUntil = DateTime.MinValue;
+    private bool _contCaptureAutoWarned;
+    private bool _contCaptureIncompleteWarned;
+    private bool _updatingIconVisibility;
+    private readonly System.Collections.Generic.List<IconCatalogViewModel> _iconVMs = new();
+    private readonly System.Collections.Generic.Dictionary<string, System.Windows.Media.ImageSource?> _iconImageCache =
+        new(StringComparer.OrdinalIgnoreCase);
+    private Guid? _lastSeenVdId;
+    /// <summary>GUID VD du profil au moment de son chargement dans l'écran. Si l'objet courant
+    /// n'a pas été modifié depuis (== cette valeur), la base fait foi à l'enregistrement :
+    /// évite d'écraser un lien créé entre-temps dans l'onglet Bureaux virtuels (bug réel observé).</summary>
+    private Guid? _loadedVdGuid;
+    private DesktopProfile? _selected;
+
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        _store = new DeskStore();
+        _runner = new AutomationRunner(_store);
+        var appHandle = new WindowInteropHelper(this).EnsureHandle();
+        _orchestrator = new SwitchOrchestrator(_store, _virtualDesktops, _runner, appHandle);
+        _runner.Orchestrator = _orchestrator;
+
+        _runner.Notified += (t, m) => _tray!.Notify(t, m);
+        _orchestrator.Notified += (t, m) =>
+        {
+            if (Dispatcher.CheckAccess()) _tray!.Notify(t, m);
+            else Dispatcher.InvokeAsync(() => _tray!.Notify(t, m));
+        };
+
+        _tray = new TrayAgent(
+            profiles: () => _store.ListProfiles(),
+            switchTo: p => Dispatcher.Invoke(() =>
+            {
+                if (_orchestrator.SwitchTo(p)) SelectProfileBySlug(p.Slug);
+            }),
+            showWindow: () => Dispatcher.Invoke(() =>
+            {
+                Show();
+                WindowState = WindowState.Normal;
+                Activate();
+                Topmost = true; Topmost = false;
+            }),
+            exitApp: () => Dispatcher.Invoke(() =>
+            {
+                App.ForceExit = true;
+                Application.Current.Shutdown();
+            }));
+
+        TriggerCombo.ItemsSource = Enum.GetValues<TriggerType>();
+        ActionCombo.ItemsSource = Enum.GetValues<ActionType>();
+        TriggerCombo.SelectedItem = TriggerType.DesktopSwitch;
+        ActionCombo.SelectedItem = ActionType.Notify;
+
+        _schedulerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _schedulerTimer.Tick += SchedulerTimer_Tick;
+        _schedulerTimer.Start();
+
+        // Synchro bidirectionnelle type WorkTop : si l'utilisateur change de bureau
+        // virtuel Windows (Ctrl+Win+Flèches — raccourci système non interceptable),
+        // le profil lié/positionnel est appliqué. Polling 200 ms du bureau courant
+        // (appel COM interne léger, probing mis en cache) : latence ≤ 0,2 s, perçu
+        // comme simultané, et détection au plus tôt pour la capture de sécurité du
+        // profil sortant (écran pas encore retourné par Explorer) ; l'enregistrement
+        // aux notifications internes reste une phase ultérieure. Le déclenchement
+        // reste « sur changement de bureau » : appliquer un profil non lié via l'app
+        // ne se fait pas combattre au tick suivant.
+        _vdSyncTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _vdSyncTimer.Tick += VirtualDesktopSync_Tick;
+        _vdSyncTimer.Start();
+
+        // Capture CONTINUE des positions (250 ms) : un arrangement déplacé à la souris est
+        // persisté en ~0,5 s, sans dépendre d'une capture au moment de la
+        // bascule — moment racé quand la bascule vient de Ctrl+Win+Flèches (Explorer a
+        // déjà présenté la vue du bureau entrant). Débouncée (stable sur 2 ticks) et
+        // suspendue pendant les restaurations et au moins 13 s après la bascule pour
+        // éviter de sauvegarder un état transitoire d'Explorer.
+        _layoutCaptureTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _layoutCaptureTimer.Tick += ContinuousLayoutCapture_Tick;
+        _layoutCaptureTimer.Start();
+
+        try
+        {
+            // État hérité (registre -> dossier de profil) : réparer AVANT tout staging,
+            // sinon Explorer continuerait d'afficher l'ancien dossier résolu à la session.
+            bool repaired = _orchestrator.RepairLegacyDesktopFolder();
+            string? activeAtStart = ActiveProfileId();
+            _iconVisibility.ScanCatalog(_store, activeAtStart);
+            if (activeAtStart is not null)
+            {
+                var activeProfile = _store.GetProfile(activeAtStart);
+                if (activeProfile is not null)
+                {
+                    // Positions actuelles = disposition du profil actif : on la mémorise
+                    // avant staging, puis on la réapplique aux icônes restantes/restituées.
+                    if (_store.LoadIconLayout(activeProfile.Id).Count == 0)
+                        CaptureLayoutTo(activeProfile);
+                    var sync = _iconVisibility.ReconcileProfile(_store, activeProfile);
+                    string? displayed = _folders.GetCurrentDesktopFolder();
+                    if (displayed is not null) _folders.RefreshDesktopView(displayed);
+                    var layout = _store.LoadVisibleIconLayout(activeProfile.Id);
+                    int placed = layout.Count > 0 ? _icons.Restore(layout) : 0;
+                    if (layout.Count > 0 && placed != layout.Count) _orchestrator.BlockLayoutCapture();
+                    if (repaired || sync.StagedShown > 0 || sync.StagedHidden > 0 || placed > 0)
+                        FileLog.Write("icons", $"Démarrage : profil actif réconcilié ({sync.Detail}), positions {placed}/{layout.Count}");
+                }
+            }
+        }
+        catch (Exception ex) { FileLog.Write("icons", $"Initialisation icônes échouée : {ex.Message}"); }
+
+        RefreshProfiles();
+        if (ActiveProfileId() is { } activeId && _store.GetProfile(activeId) is { } selectedActiveProfile)
+            SelectProfileBySlug(selectedActiveProfile.Slug);
+        RefreshAutomations();
+        RefreshSchedules();
+        RefreshState();
+        Loaded += (_, _) => RefreshState();
+    }
+
+    // ---------- Profils ----------
+
+    private void RefreshProfiles()
+    {
+        string? selectedId = _selected?.Id;
+        var profiles = _store.ListProfiles();
+        ProfilesList.ItemsSource = profiles;
+        ScheduleProfileCombo.ItemsSource = profiles;
+        if (profiles.Count > 0)
+        {
+            int selectedIndex = profiles.ToList().FindIndex(p => p.Id == selectedId);
+            ProfilesList.SelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+        }
+    }
+
+    private void ProfilesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        _selected = ProfilesList.SelectedItem as DesktopProfile;
+        if (_selected is null)
+        {
+            ProfileNameBox.Text = ""; ProfileSlugBox.Text = "";
+            WallpaperPathBox.Text = ""; DesktopFolderBox.Text = "";
+            VirtualDesktopInfo.Text = "";
+            return;
+        }
+        ProfileNameBox.Text = _selected.Name;
+        ProfileSlugBox.Text = _selected.Slug;
+        WallpaperPathBox.Text = _selected.WallpaperPath ?? "";
+        DesktopFolderBox.Text = _selected.DesktopFolderPath ?? DeskPaths.DesktopFolderForSlug(_selected.Slug);
+        _loadedVdGuid = _selected?.VirtualDesktopGuid;
+        RefreshVirtualDesktopInfo();
+        RefreshAutomations();
+        LoadIconCatalog();
+    }
+
+    private void RefreshVirtualDesktopInfo()
+    {
+        if (_selected?.VirtualDesktopGuid is not { } g)
+        {
+            VirtualDesktopInfo.Text = "Aucun bureau virtuel Windows lié. Bouton « Lier / créer le bureau virtuel Windows » pour en créer un (type WorkTop).";
+            return;
+        }
+        string name = _virtualDesktops.TryGetDesktopName(g, out string? n) && !string.IsNullOrEmpty(n) ? $" (« {n} »)" : "";
+        VirtualDesktopInfo.Text = $"Bureau virtuel Windows lié{name} : {g}";
+    }
+
+    private void NewProfile_Click(object sender, RoutedEventArgs e)
+    {
+        string baseName = "Nouveau bureau";
+        string slug = DeskPaths.Slugify(baseName);
+        string candidate = slug;
+        int n = 2;
+        while (_store.GetProfile(candidate) is not null)
+            candidate = $"{slug}-{n++}";
+
+        var profile = new DesktopProfile
+        {
+            Name = n == 2 && candidate == slug ? baseName : $"{baseName} {n - 1}",
+            Slug = candidate,
+            DesktopFolderPath = DeskPaths.DesktopFolderForSlug(candidate),
+            SortOrder = _store.ListProfiles(includeDeleted: true).Count,
+        };
+        Directory.CreateDirectory(profile.DesktopFolderPath);
+        _store.UpsertProfile(profile);
+        _store.Audit("profile.created", JsonSerializer.Serialize(new { profile.Id, profile.Slug }));
+        RefreshProfiles();
+        SelectProfileBySlug(candidate);
+        SetStatus($"Profil « {profile.Name} » créé. Renommez-le puis Enregistrer.");
+    }
+
+    private void DeleteProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null) { SetStatus("Sélectionnez un profil à supprimer."); return; }
+        _store.SoftDeleteProfile(_selected.Id);
+        _store.Audit("profile.deleted", JsonSerializer.Serialize(new { _selected.Id, _selected.Slug }));
+        _selected = null;
+        RefreshProfiles();
+        ProfilesList.SelectedIndex = ProfilesList.Items.Count > 0 ? 0 : -1;
+        SetStatus("Profil supprimé (soft-delete : récupérable en base).");
+    }
+
+    /// <summary>Aperçu en direct du slug dérivé du nom (le slug suit le nom : même nom → même slug).</summary>
+    private void ProfileNameBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        ProfileSlugBox.Text = DeskPaths.Slugify(ProfileNameBox.Text);
+    }
+
+    /// <summary>
+    /// Slug déduit du nom, dédupliqué (-2, -3…) si un autre profil le porte déjà en base
+    /// OU si un dossier résiduel (Desktops\ ou HiddenIcons\) existe déjà à ce slug :
+    /// sinon le renommage de dossiers échouerait et le nom ne serait jamais enregistré.
+    /// </summary>
+    private string SlugForName(string name, string selfId, string selfSlug)
+    {
+        string candidate = DeskPaths.Slugify(name);
+        string baseSlug = candidate;
+        int n = 2;
+
+        bool Taken(string slug)
+        {
+            var existing = _store.GetProfile(slug);
+            if (existing is not null && existing.Id != selfId) return true;
+            if (!string.Equals(slug, selfSlug, StringComparison.OrdinalIgnoreCase) &&
+                (Directory.Exists(DeskPaths.DesktopFolderForSlug(slug)) ||
+                 Directory.Exists(_iconVisibility.StashDirForSlug(slug))))
+                return true;
+            return false;
+        }
+
+        while (Taken(candidate))
+            candidate = $"{baseSlug}-{n++}";
+        return candidate;
+    }
+
+    private void SaveProfile_Click(object sender, RoutedEventArgs e) => _ = TrySaveProfile();
+
+    /// <summary>Enregistre le profil depuis l'écran. Retourne false si l'enregistrement a échoué :
+    /// les appelants (Appliquer, Lier un bureau) doivent alors ABANDONNER au lieu de basculer
+    /// sur l'ancien profil — c'est ce qui « copiait » les icônes d'un profil mal renommé.</summary>
+    private bool TrySaveProfile()
+    {
+        if (_selected is null) { SetStatus("Sélectionnez un profil."); return false; }
+        if (string.IsNullOrWhiteSpace(ProfileNameBox.Text)) { SetStatus("Le nom ne peut pas être vide."); return false; }
+
+        string newName = ProfileNameBox.Text.Trim();
+        string newSlug = SlugForName(newName, _selected.Id, _selected.Slug);
+        string oldSlug = _selected.Slug;
+        bool slugChanged = !string.Equals(oldSlug, newSlug, StringComparison.OrdinalIgnoreCase);
+
+        if (slugChanged)
+        {
+            // Le slug suit le nom : renommer aussi les dossiers du profil sur le disque.
+            try { DeskPaths.RenameSlugFolders(DeskPaths.Root, oldSlug, newSlug); }
+            catch (Exception ex)
+            {
+                FileLog.Write("profile", $"Renommage {_selected.Slug} -> {newSlug} refusé : {ex.Message}");
+                SetStatus($"Renommage du dossier de profil impossible : {ex.Message} (profil NON enregistré, bascule annulée)");
+                return false;
+            }
+            string oldComputed = DeskPaths.DesktopFolderForSlug(oldSlug);
+            string newComputed = DeskPaths.DesktopFolderForSlug(newSlug);
+            Directory.CreateDirectory(newComputed);
+            if (string.Equals(_selected.DesktopFolderPath, oldComputed, StringComparison.OrdinalIgnoreCase))
+                _selected.DesktopFolderPath = newComputed;
+            DesktopFolderBox.Text = _selected.DesktopFolderPath ?? newComputed;
+            _selected.Slug = newSlug;
+        }
+
+        _selected.Name = newName;
+        _selected.WallpaperPath = string.IsNullOrWhiteSpace(WallpaperPathBox.Text) ? null : WallpaperPathBox.Text.Trim();
+        _selected.DesktopFolderPath = string.IsNullOrWhiteSpace(DesktopFolderBox.Text) ? _selected.DesktopFolderPath : DesktopFolderBox.Text.Trim();
+        _selected.SettingsJson = "{}"; // la redirection du dossier Bureau par profil est abandonnée (voir orchestrateur)
+
+        // Anti-écrasement du lien VD : si le GUID n'a pas été touché sur cet objet depuis
+        // son chargement, celui en base (onglet Bureaux virtuels) fait foi.
+        var dbCurrent = _store.GetProfile(_selected.Id);
+        if (dbCurrent is not null && _selected.VirtualDesktopGuid == _loadedVdGuid)
+            _selected.VirtualDesktopGuid = dbCurrent.VirtualDesktopGuid;
+
+        try { _store.UpsertProfile(_selected); }
+        catch (Exception ex)
+        {
+            FileLog.Write("profile", $"Enregistrement du profil {_selected.Slug} échoué : {ex.Message}");
+            SetStatus($"Enregistrement du profil impossible : {ex.Message} (bascule annulée)");
+            return false;
+        }
+        _loadedVdGuid = _selected.VirtualDesktopGuid;
+        _store.Audit("profile.saved", JsonSerializer.Serialize(new { _selected.Id, _selected.Slug, slugChanged }));
+
+        // Le registre Bureau ne pointe plus jamais sur un dossier de profil : le renommage
+        // du stash HiddenIcons\{slug} (fait plus haut) suffit, le prochain staging utilisera
+        // le nouveau slug. (Si un état legacy pointait encore sur l'ancien dossier, la
+        // réparation au prochain switch/démarrage le remettra sur le dossier d'origine.)
+
+        RefreshProfiles();
+        SetStatus(slugChanged ? $"Profil enregistré (slug renommé : {oldSlug} -> {newSlug})." : "Profil enregistré.");
+        return true;
+    }
+
+    private void SwitchProfile_Click(object sender, RoutedEventArgs e)
+    {
+        FileLog.Write("switch", $"Clic Basculer : _selected={_selected?.Name ?? "(null)"} (id={_selected?.Id ?? "(null)"})");
+        if (_selected is null) { SetStatus("Sélectionnez un profil à appliquer."); return; }
+        // Enregistre d'abord l'état courant de l'écran (nom/wallpaper) pour ne rien perdre.
+        // Échec => on s'arrête : basculer sur l'ancien profil copierait ses icônes par-dessus.
+        bool saved = TrySaveProfile();
+        FileLog.Write("switch", $"TrySaveProfile pour « {_selected.Name} » : {(saved ? "OK" : "ÉCHEC")}");
+        if (!saved) return;
+        bool ok = _orchestrator.SwitchTo(_selected);
+        FileLog.Write("switch", $"SwitchTo « {_selected.Name} » : {(ok ? "OK" : "ÉCHEC")}");
+        LoadIconCatalog();
+        SetStatus(ok ? $"Profil « {_selected.Name} » appliqué." : $"Échec d'application du profil « {_selected.Name} » (voir journal).");
+        RefreshState();
+    }
+
+    private void BrowseWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Images (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Tous les fichiers (*.*)|*.*",
+            Title = "Choisir un fond d'écran",
+        };
+        if (dlg.ShowDialog() == true) WallpaperPathBox.Text = dlg.FileName;
+    }
+
+    // ---------- Icônes ----------
+
+    private int CurrentDpi()
+    {
+        var source = PresentationSource.FromVisual(this);
+        double scale = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        return Math.Max(96, (int)Math.Round(96 * scale));
+    }
+
+    private static string LayoutKey(IEnumerable<IconLayoutItem> items) =>
+        string.Join(";", items
+            .OrderBy(i => i.ItemName, StringComparer.OrdinalIgnoreCase)
+            .Select(i => $"{i.ItemName}@{i.MonitorId}:{i.Dpi}:{i.PosX},{i.PosY}"));
+
+    private static bool HasDuplicateSnapshotNames(IEnumerable<IconLayoutItem> items) =>
+        items.GroupBy(i => i.ItemName, StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1);
+
+    /// <summary>
+    /// Capture continue des positions du profil ACTIF : si l'écran est stable (même
+    /// disposition sur 2 ticks espacés de 250 ms), que son ensemble d'icônes est celui du
+    /// profil actif, et qu'elle diffère de la base, la disposition est mémorisée.
+    /// C'est elle qui rend « je déplace un icône, je change de profil, je reviens :
+    /// tout est à sa place » — l'arrangement est déjà en base AVANT la bascule.
+    /// Suspendue 13 s après un changement de profil actif (voir constructeur).
+    /// </summary>
+    private void ContinuousLayoutCapture_Tick(object? sender, EventArgs e)
+    {
+        try
+        {
+            string? activeId = ActiveProfileId();
+            if (activeId is null) return;
+            if (!string.Equals(activeId, _contCaptureActiveId, StringComparison.Ordinal))
+            {
+                _contCaptureActiveId = activeId;
+                _contCaptureSuppressUntil = DateTime.UtcNow.AddSeconds(13);
+                _contCaptureLastKey = null;
+                _contCaptureStablePolls = 0;
+                return;
+            }
+            if (_orchestrator.IsLayoutSettling || _orchestrator.IsLayoutCaptureBlocked)
+            {
+                _contCaptureLastKey = null;
+                _contCaptureStablePolls = 0;
+                return;
+            }
+            if (DateTime.UtcNow < _contCaptureSuppressUntil) return;
+
+            var profile = _store.GetProfile(activeId);
+            if (profile is null || profile.DeletedAt is not null) return;
+            if (!_icons.AreLayoutMonitorsAvailable(_store.LoadIconLayout(activeId))) return;
+
+            // Après Ctrl+Win+Flèche, Explorer peut déjà montrer le nouveau bureau
+            // alors que le tick de synchronisation n'a pas encore changé activeProfileId.
+            // Ne jamais capturer cette vue sous l'ancien profil pendant cette fenêtre.
+            bool IsExpectedDesktop()
+            {
+                if (!_virtualDesktops.TryGetCurrentDesktopId(out Guid currentVd))
+                    return profile.VirtualDesktopGuid is null && _lastSeenVdId is null;
+                return (profile.VirtualDesktopGuid is null || profile.VirtualDesktopGuid == currentVd) &&
+                    (_lastSeenVdId is null || _lastSeenVdId == currentVd);
+            }
+            if (!IsExpectedDesktop())
+            {
+                _contCaptureLastKey = null;
+                _contCaptureStablePolls = 0;
+                return;
+            }
+
+            var snap = _icons.SnapshotAuto();
+            if (snap.Count == 0) return;
+
+            // Auto-arrange actif : l'écran montre la grille imposée par Explorer, pas la
+            // disposition de l'utilisateur. Capturer écraserait le layout mémorisé par
+            // cette grille (corruption réelle du 11/12, les deux profils en x=0).
+            if (_icons.IsAutoArrangeOn())
+            {
+                _contCaptureLastKey = null; _contCaptureStablePolls = 0;
+                if (!_contCaptureAutoWarned)
+                {
+                    _contCaptureAutoWarned = true;
+                    FileLog.Write("icons", "Capture continue suspendue : 'Réorganiser automatiquement' actif — désactivez-le (clic droit sur le bureau > Affichage) pour que les positions par profil soient mémorisées/restaurées");
+                }
+                return;
+            }
+            _contCaptureAutoWarned = false;
+
+            if (HasDuplicateSnapshotNames(snap))
+            {
+                _contCaptureLastKey = null; _contCaptureStablePolls = 0;
+                FileLog.Write("icons", "Capture continue suspendue : plusieurs icônes ont le même nom affiché; leur identité est ambiguë");
+                return;
+            }
+
+            var expected = _store.ExpectedSnapshotNames(activeId);
+            var saved = _store.LoadIconLayout(activeId);
+            var savedNames = saved.Select(i => i.ItemName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (snap.Any(i => !expected.Contains(i.ItemName) && !savedNames.Contains(i.ItemName)))
+            {
+                _contCaptureLastKey = null; _contCaptureStablePolls = 0;
+                return; // écran d'un autre profil (staging en cours, autre VD…) : rien à capturer
+            }
+            if (!IconLayoutCapture.ContainsExpectedSavedItems(snap, saved, expected))
+            {
+                _contCaptureLastKey = null; _contCaptureStablePolls = 0;
+                if (!_contCaptureIncompleteWarned)
+                    FileLog.Write("icons", "Capture continue suspendue : icônes attendues absentes de la vue");
+                _contCaptureIncompleteWarned = true;
+                return;
+            }
+            _contCaptureIncompleteWarned = false;
+
+            string key = LayoutKey(snap);
+            if (key == _contCaptureLastKey) _contCaptureStablePolls++;
+            else { _contCaptureLastKey = key; _contCaptureStablePolls = 0; }
+            if (_contCaptureStablePolls < 1) return; // pas encore stable (glisser-déposer en cours…)
+
+            if (key == LayoutKey(_store.LoadVisibleIconLayout(activeId))) return;
+            if (_orchestrator.IsLayoutSettling || _orchestrator.IsLayoutCaptureBlocked ||
+                ActiveProfileId() != activeId || !IsExpectedDesktop())
+            {
+                _contCaptureLastKey = null; _contCaptureStablePolls = 0;
+                return;
+            }
+
+            _store.SaveVisibleIconLayout(activeId, snap);
+            FileLog.Write("icons", $"Capture continue : positions {profile.Name} mises à jour ({snap.Count} icônes)");
+
+            // Rafraîchir les positions affichées si l'onglet Icônes montre ce profil.
+            if (_selected is not null && string.Equals(_selected.Id, activeId, StringComparison.Ordinal))
+            {
+                foreach (var vm in _iconVMs)
+                {
+                    var li = snap.FirstOrDefault(i => string.Equals(i.ItemName, vm.SnapshotName, StringComparison.OrdinalIgnoreCase));
+                    if (li is not null) vm.PositionText = $"({li.PosX}, {li.PosY})";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("icons", $"Capture continue ignorée : {ex.Message}");
+            _contCaptureLastKey = null; _contCaptureStablePolls = 0;
+        }
+    }
+
+    private void SnapshotIcons_Click(object sender, RoutedEventArgs e) => SnapshotIconsForCurrentSelection();
+
+    /// <summary>Capture les positions affichées et les mémorise pour le profil donné. Ne jamais écraser par du vide. Retourne le nombre capturé.</summary>
+    /// <param name="verifySet">true (démarrage, bascule d'icône « immédiate ») : refuse un écran
+    /// montrant un autre profil (noms étrangers à l'ensemble attendu). false pour la capture
+    /// MANUELLE explicite (l'utilisateur affirme que l'écran est celui du profil actif).</param>
+    private int CaptureLayoutTo(DesktopProfile profile, bool verifySet = true)
+    {
+        try
+        {
+            if (_orchestrator.IsLayoutSettling)
+            {
+                FileLog.Write("icons", "Capture ignorée : restauration du profil en cours");
+                return 0;
+            }
+            if (verifySet && _orchestrator.IsLayoutCaptureBlocked)
+            {
+                FileLog.Write("icons", "Capture automatique ignorée : restauration précédente incomplète");
+                return 0;
+            }
+            bool IsExpectedDesktop() => profile.VirtualDesktopGuid is not Guid expected ||
+                (_virtualDesktops.TryGetCurrentDesktopId(out Guid current) && current == expected);
+            if (!IsExpectedDesktop())
+            {
+                FileLog.Write("icons", $"Capture des positions {profile.Name} ignorée : bureau virtuel non confirmé");
+                return 0;
+            }
+            if (!_icons.AreLayoutMonitorsAvailable(_store.LoadIconLayout(profile.Id)))
+            {
+                FileLog.Write("icons", $"Capture des positions {profile.Name} ignorée : écran mémorisé indisponible");
+                return 0;
+            }
+            var items = _icons.SnapshotAuto();
+            if (items.Count == 0) return 0;
+            if (_icons.IsAutoArrangeOn())
+            {
+                FileLog.Write("icons", $"Capture des positions {profile.Slug} ignorée : 'Réorganiser automatiquement' actif (positions imposées par Explorer, sans signification)");
+                return 0;
+            }
+            if (HasDuplicateSnapshotNames(items))
+            {
+                FileLog.Write("icons", $"Capture des positions {profile.Slug} ignorée : noms d'icônes non uniques");
+                return 0;
+            }
+            if (verifySet)
+            {
+                var expected = _store.ExpectedSnapshotNames(profile.Id);
+                var saved = _store.LoadIconLayout(profile.Id);
+                var savedNames = saved.Select(i => i.ItemName)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var foreign = items.FirstOrDefault(i => !expected.Contains(i.ItemName) && !savedNames.Contains(i.ItemName));
+                if (foreign is not null)
+                {
+                    FileLog.Write("icons", $"Capture des positions {profile.Slug} ignorée (écran étranger : {foreign.ItemName})");
+                    return 0;
+                }
+                if (!IconLayoutCapture.ContainsExpectedSavedItems(items, saved, expected))
+                {
+                    FileLog.Write("icons", $"Capture des positions {profile.Name} ignorée : vue incomplète");
+                    return 0;
+                }
+            }
+            if (!IsExpectedDesktop())
+            {
+                FileLog.Write("icons", $"Capture des positions {profile.Name} annulée : bureau virtuel changé pendant la lecture");
+                return 0;
+            }
+            _store.SaveVisibleIconLayout(profile.Id, items);
+            if (!verifySet) _orchestrator.AllowLayoutCapture();
+            FileLog.Write("icons", $"Positions {profile.Slug} mémorisées : {items.Count} icônes");
+            return items.Count;
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("icons", $"Capture des positions {profile.Slug} échouée : {ex.Message}");
+            return 0;
+        }
+    }
+
+    private void SnapshotIconsForCurrentSelection()
+    {
+        if (_selected is null) { SetStatus("Sélectionnez un profil."); return; }
+        if (_orchestrator.IsLayoutSettling) { SetStatus("Restauration du profil en cours."); return; }
+        if (_icons.IsAutoArrangeOn()) { SetStatus("Désactivez « Réorganiser automatiquement » pour mémoriser les positions."); return; }
+        try
+        {
+            // Ce qui est AFFICHÉ appartient au profil actif : la capture va donc au profil
+            // actif en base (et non au profil simplement sélectionné dans la liste).
+            var target = (ActiveProfileId() is { } aid ? _store.GetProfile(aid) : null) ?? _selected;
+            if (target.DeletedAt is not null) target = _selected;
+            int captured = CaptureLayoutTo(target, verifySet: false); // explicite : l'écran fait foi
+            if (captured == 0) { SetStatus("Aucune icône lue sur le bureau (Explorer pas prêt ?)."); return; }
+            string itemsNote = $"Positions capturées pour « {target.Name} » : {captured} icônes.";
+
+            // Associer le bureau virtuel courant au profil dont les icônes sont AFFICHÉES
+            // (target = profil actif), JAMAIS au profil simplement sélectionné dans la liste :
+            // sélectionner Pro pendant que Dev est à l'écran liait Pro au bureau de Dev
+            // (deux profils sur le même GUID -> la synchro appliquait ensuite le mauvais
+            // profil selon le bureau navigué, icônes mélangées — bug réel).
+            string note = "";
+            if (_virtualDesktops.TryGetCurrentDesktopId(out Guid vdId) && target.VirtualDesktopGuid != vdId)
+            {
+                var owner = _store.ListProfiles()
+                    .FirstOrDefault(p => p.Id != target.Id && p.VirtualDesktopGuid == vdId);
+                if (owner is not null)
+                {
+                    FileLog.Write("icons", $"Association VD ignorée : bureau {vdId} déjà lié à « {owner.Name} » (capture pour « {target.Name} »)");
+                    note = $" Bureau virtuel déjà lié à « {owner.Name} » : liaison inchangée.";
+                }
+                else
+                {
+                    target.VirtualDesktopGuid = vdId;
+                    _store.UpsertProfile(target);
+                    SyncSelectedVdGuid(target);
+                    note = $" Bureau virtuel associé à « {target.Name} » : {vdId}.";
+                    RefreshVirtualDesktopInfo();
+                }
+            }
+            IconInfo.Text = _icons.GetStatus().Detail;
+            SetStatus(itemsNote + note);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Capture d'icônes échouée : {ex.Message}");
+        }
+    }
+
+    private void RestoreIcons_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null) { SetStatus("Sélectionnez un profil."); return; }
+        if (_orchestrator.IsLayoutSettling) { SetStatus("Restauration du profil en cours."); return; }
+        if (ActiveProfileId() != _selected.Id) { SetStatus("Basculez d'abord sur ce profil."); return; }
+        var layout = _store.LoadVisibleIconLayout(_selected.Id);
+        if (layout.Count == 0) { SetStatus("Aucune disposition capturée pour ce profil."); return; }
+        Guid? desktop = _virtualDesktops.TryGetCurrentDesktopId(out Guid current) ? current : null;
+        int placed = _icons.Restore(layout, () => _orchestrator.IsLayoutSettling ||
+            (desktop is Guid expected && (!_virtualDesktops.TryGetCurrentDesktopId(out Guid now) || now != expected)));
+        if (placed == layout.Count) _orchestrator.AllowLayoutCapture();
+        else _orchestrator.BlockLayoutCapture();
+        IconInfo.Text = _icons.GetStatus().Detail;
+        SetStatus($"Icônes restaurées : {placed}/{layout.Count} replacées.");
+    }
+
+    // ---------- Liaison bureau virtuel Windows ----------
+
+    private void LinkVirtualDesktop_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null) { SetStatus("Sélectionnez un profil."); return; }
+        if (!TrySaveProfile()) return; // persiste nom/wallpaper courants avant liaison (échec => abandon)
+
+        var status = _virtualDesktops.GetStatus();
+        if (status.State == FeatureState.Unsupported)
+        {
+            SetStatus($"Bureaux virtuels internes indisponibles sur ce build : {status.Detail}");
+            return;
+        }
+
+        var known = _virtualDesktops.EnumerateDesktopIds();
+        if (_selected.VirtualDesktopGuid is { } existing && known.Contains(existing))
+        {
+            bool named = _virtualDesktops.TrySetDesktopName(existing, _selected.Name);
+            RefreshVirtualDesktopInfo();
+            RefreshVirtualDesktopMapping();
+            SetStatus($"Bureau virtuel déjà lié ({existing}){(named ? ", renommé « " + _selected.Name + " »" : ", renommage non supporté sur ce build")}.");
+            return;
+        }
+
+        if (_virtualDesktops.TryCreateDesktop(out Guid created))
+        {
+            _selected.VirtualDesktopGuid = created;
+            _store.UpsertProfile(_selected);
+            _loadedVdGuid = created;
+            bool named = _virtualDesktops.TrySetDesktopName(created, _selected.Name);
+            _store.Audit("virtualdesktop.linked", JsonSerializer.Serialize(new { _selected.Id, vd = created, named }));
+            RefreshVirtualDesktopInfo();
+            RefreshVirtualDesktopMapping();
+            SetStatus($"Bureau virtuel Windows créé et lié : {created}{(named ? $" (nommé « {_selected.Name} »)" : "")}. Basculez vers ce profil pour y arriver.");
+        }
+        else
+        {
+            SetStatus($"Création du bureau virtuel refusée ({status.State}) : bascule manuelle uniquement sur ce build.");
+        }
+    }
+
+    private void VirtualDesktopSync_Tick(object? sender, EventArgs e) => CheckVirtualDesktopSync(force: false);
+
+    /// <summary>
+    /// Applique le profil correspondant au bureau virtuel Windows courant.
+    /// Correspondance 1 : lien GUID explicite (onglet Bureaux virtuels).
+    /// Correspondance 2 (fallback par position, activé par défaut) :
+    /// bureau N → profil N (ordre de la liste) quand le bureau n'a pas de lien GUID
+    /// et que le profil à cette position n'en a pas non plus. C'est ce qui rend
+    /// Ctrl+Win+Flèches → profil effectif même pour un profil jamais lié à la main
+    /// (cas réel observé : profil « Dev » sans GUID). Déclenchement uniquement sur
+    /// CHANGEMENT de bureau (sauf force explicite : bouton/raccourci « resynchroniser »).
+    /// Retourne true si un switch a été appliqué.
+    /// </summary>
+    private bool CheckVirtualDesktopSync(bool force)
+    {
+        try
+        {
+            if (!_virtualDesktops.TryGetCurrentDesktopId(out Guid current)) return false;
+            if (!force && _lastSeenVdId == current) return false;
+            _lastSeenVdId = current;
+
+            var profiles = _store.ListProfiles();
+            var profile = profiles.FirstOrDefault(p => p.VirtualDesktopGuid == current);
+            string mode = "lien GUID";
+            if (profile is null && PositionalSyncEnabled())
+            {
+                var ids = _virtualDesktops.EnumerateDesktopIds();
+                int index = ids.ToList().IndexOf(current);
+                if (index >= 0 && index < profiles.Count && profiles[index].VirtualDesktopGuid is null)
+                {
+                    profile = profiles[index];
+                    mode = "position";
+                }
+            }
+            if (profile is null) return false; // bureau non lié/non positionné : on ne combat pas l'utilisateur
+            string? previousActiveId = ActiveProfileId();
+            if (previousActiveId == profile.Id) return false;
+
+            FileLog.Write("vdsync", $"Changement de bureau virtuel Windows -> profil {profile.Name} ({mode})");
+            bool ok = _orchestrator.SwitchTo(profile, captureLayout: false);
+            if (ok)
+            {
+                if (_selected is not null && _selected.Id == previousActiveId &&
+                    ProfileNameBox.Text.Trim() == _selected.Name &&
+                    (WallpaperPathBox.Text.Trim() == (_selected.WallpaperPath ?? "")))
+                    SelectProfileBySlug(profile.Slug);
+                else
+                    LoadIconCatalog();
+                SetStatus($"Profil « {profile.Name} » appliqué (synchro bureau virtuel Windows, {mode}).");
+            }
+            else
+            {
+                // Switch perdu (verrou déjà pris par un switch encore en cours lors d'une
+                // bascule RAPIDE) : ne pas marquer ce bureau comme « vu » — le tick suivant
+                // (500 ms) réessaiera, au lieu de rester durablement sur le mauvais profil
+                // jusqu'au prochain changement de bureau.
+                _lastSeenVdId = null;
+                FileLog.Write("vdsync", $"Switch vers {profile.Name} différé (verrou occupé), nouvel essai au tick suivant");
+            }
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("vdsync", $"Synchro VD en échec : {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>Fallback par position actif sauf désactivation explicite en base (META « vdSync.positionalFallback » = « 0 »).</summary>
+    private bool PositionalSyncEnabled() => _store.GetMeta("vdSync.positionalFallback") != "0";
+
+    // ---------- Correspondance manuelle profils <-> bureaux virtuels Windows ----------
+
+    private bool _reloadingVdMapping;
+
+    private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (VdTabItem.IsSelected) RefreshVirtualDesktopMapping();
+        if (IconsTabItem?.IsSelected == true) LoadIconCatalog();
+    }
+
+    private void RefreshVdMapping_Click(object sender, RoutedEventArgs e) => RefreshVirtualDesktopMapping();
+
+    /// <summary>
+    /// Reconstruit la table de correspondance : bureaux Windows réels en haut (avec
+    /// leur profil lié), puis un sélecteur par profil DeskSphere. La sélection est
+    /// appliquée immédiatement (lien en base), un bureau ne peut être lié qu'à un profil.
+    /// </summary>
+    private void RefreshVirtualDesktopMapping()
+    {
+        _reloadingVdMapping = true;
+        try
+        {
+            VdMappingPanel.Children.Clear();
+            _virtualDesktops.ResetProbe(); // insistance explicite : re-sonder l'adaptateur interne
+            var status = _virtualDesktops.GetStatus();
+            var ids = _virtualDesktops.EnumerateDesktopIds();
+            _virtualDesktops.TryGetCurrentDesktopId(out Guid currentId);
+            var profiles = _store.ListProfiles();
+
+            var names = new Dictionary<Guid, string?>();
+            foreach (var id in ids)
+                names[id] = _virtualDesktops.TryGetDesktopName(id, out string? n) ? n : null;
+
+            VdMappingStatus.Text =
+                $"Build {_virtualDesktops.Build} · bureaux virtuels internes : {status.State}. " +
+                $"{ids.Count} bureau(x) Windows détecté(s).";
+
+            VdMappingPanel.Children.Add(new TextBlock
+            {
+                Text = "Bureaux virtuels Windows 11",
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 6),
+            });
+            if (ids.Count == 0)
+            {
+                VdMappingPanel.Children.Add(new TextBlock
+                {
+                    Text = status.State == FeatureState.Unsupported
+                        ? "Aucun bureau énumérable sur ce build (API interne indisponible) : la liaison manuelle nécessite l'adaptateur interne."
+                        : "Aucun bureau virtuel Windows pour le moment.",
+                    Foreground = System.Windows.Media.Brushes.Gray,
+                });
+            }
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var linked = profiles.Where(p => p.VirtualDesktopGuid == ids[i]).Select(p => p.Name).ToList();
+                string label = names[ids[i]] is { Length: > 0 } nm ? $"« {nm} »" : "(sans nom)";
+                string current = ids[i] == currentId ? " — actuel" : "";
+                string link = linked.Count > 0 ? $" → profil : {string.Join(", ", linked)}" : " → aucun profil";
+                VdMappingPanel.Children.Add(new TextBlock
+                {
+                    Text = $"Bureau {i + 1} — {label}{current}{link}   ({ids[i].ToString()[..8]}…)",
+                    Margin = new Thickness(0, 1, 0, 1),
+                });
+            }
+
+            VdMappingPanel.Children.Add(new TextBlock
+            {
+                Text = "Correspondance par profil",
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 14, 0, 6),
+            });
+            if (profiles.Count == 0)
+            {
+                VdMappingPanel.Children.Add(new TextBlock { Text = "Aucun profil : créez-en un dans l'onglet Profil." });
+                return;
+            }
+
+            foreach (var profile in profiles)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                var label = new TextBlock
+                {
+                    Text = profile.Name,
+                    Width = 170,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                var combo = new ComboBox
+                {
+                    Width = 380,
+                    Margin = new Thickness(0, 0, 6, 0),
+                    Tag = profile.Id,
+                };
+                combo.Items.Add(new ComboBoxItem { Content = "(aucun lien)", Tag = null });
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    string nm = names[ids[i]] is { Length: > 0 } s ? s : "(sans nom)";
+                    var item = new ComboBoxItem
+                    {
+                        Content = $"Bureau {i + 1} — « {nm} »",
+                        Tag = ids[i],
+                    };
+                    combo.Items.Add(item);
+                    if (profile.VirtualDesktopGuid == ids[i])
+                        combo.SelectedItem = item;
+                }
+                if (combo.SelectedItem is null)
+                    combo.SelectedIndex = 0;
+                combo.SelectionChanged += VdMappingCombo_SelectionChanged;
+
+                var createButton = new Button
+                {
+                    Content = "Créer un bureau + lier",
+                    Tag = profile.Id,
+                    Margin = new Thickness(0, 0, 0, 0),
+                };
+                createButton.Click += CreateVdForProfile_Click;
+
+                row.Children.Add(label);
+                row.Children.Add(createButton);
+                row.Children.Add(combo);
+                VdMappingPanel.Children.Add(row);
+            }
+        }
+        finally { _reloadingVdMapping = false; }
+    }
+
+    private void VdMappingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_reloadingVdMapping) return;
+        if (sender is not ComboBox combo || combo.Tag is not string profileId) return;
+        var profile = _store.GetProfile(profileId);
+        if (profile is null) return;
+
+        Guid? selected = (combo.SelectedItem as ComboBoxItem)?.Tag as Guid?;
+
+        if (selected is null)
+        {
+            profile.VirtualDesktopGuid = null;
+            _store.UpsertProfile(profile);
+            _store.Audit("virtualdesktop.unlinked", JsonSerializer.Serialize(new { profile.Id }));
+            SyncSelectedVdGuid(profile);
+            SetStatus($"« {profile.Name} » n'est plus lié à aucun bureau virtuel Windows.");
+            RefreshVirtualDesktopMapping();
+            return;
+        }
+
+        var conflict = _store.ListProfiles()
+            .FirstOrDefault(p => p.Id != profile.Id && p.VirtualDesktopGuid == selected);
+        if (conflict is not null)
+        {
+            SetStatus($"Ce bureau virtuel est déjà lié à « {conflict.Name} » : un bureau ne peut correspondre qu'à un seul profil.");
+            RefreshVirtualDesktopMapping(); // restaure la sélection précédente
+            return;
+        }
+
+        profile.VirtualDesktopGuid = selected;
+        _store.UpsertProfile(profile);
+        bool renamed = RenameVdCheck.IsChecked == true && _virtualDesktops.TrySetDesktopName(selected.Value, profile.Name);
+        _store.Audit("virtualdesktop.linked.manual", JsonSerializer.Serialize(new { profile.Id, vd = selected, renamed }));
+        SyncSelectedVdGuid(profile);
+        SetStatus($"« {profile.Name} » lié au bureau virtuel Windows {selected.Value.ToString()[..8]}…" +
+                  (renamed ? $" (renommé « {profile.Name} »)" : "") + ".");
+        RefreshVirtualDesktopMapping();
+    }
+
+    /// <summary>Resynchronise l'objet sélectionné (onglet Profil) après un changement de lien VD externe à lui.</summary>
+    private void SyncSelectedVdGuid(DesktopProfile profile)
+    {
+        if (_selected?.Id != profile.Id) return;
+        _selected.VirtualDesktopGuid = profile.VirtualDesktopGuid;
+        _loadedVdGuid = profile.VirtualDesktopGuid;
+        RefreshVirtualDesktopInfo();
+    }
+
+    private void CreateVdForProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string profileId) return;
+        var profile = _store.GetProfile(profileId);
+        if (profile is null) return;
+
+        var status = _virtualDesktops.GetStatus();
+        if (status.State == FeatureState.Unsupported)
+        {
+            SetStatus($"Création impossible sur ce build : {status.Detail}");
+            return;
+        }
+        if (!_virtualDesktops.TryCreateDesktop(out Guid created))
+        {
+            SetStatus($"Création du bureau virtuel refusée pour « {profile.Name} » ({status.State}).");
+            return;
+        }
+
+        profile.VirtualDesktopGuid = created;
+        _store.UpsertProfile(profile);
+        bool renamed = RenameVdCheck.IsChecked == true && _virtualDesktops.TrySetDesktopName(created, profile.Name);
+        _store.Audit("virtualdesktop.created.manual", JsonSerializer.Serialize(new { profile.Id, vd = created, renamed }));
+        SyncSelectedVdGuid(profile);
+        SetStatus($"Bureau virtuel créé et lié à « {profile.Name} »{(renamed ? $" (nommé « {profile.Name} »)" : "")}.");
+        RefreshVirtualDesktopMapping();
+    }
+
+    // ---------- Icônes par profil (visibilité) ----------
+
+    private static string? ResolveItemPath(DesktopCatalogItem item, System.Collections.Generic.IEnumerable<string?> dirs)
+    {
+        foreach (string? dir in dirs)
+        {
+            if (string.IsNullOrWhiteSpace(dir)) continue;
+            string candidate = Path.Combine(dir, item.FileName);
+            if (File.Exists(candidate) || Directory.Exists(candidate)) return candidate;
+        }
+        return null;
+    }
+
+    /// <summary>Icône de dossier via le shell (SHGetFileInfo avec FILE_ATTRIBUTE_DIRECTORY).</summary>
+    private static global::System.Drawing.Icon? ShellFolderIcon()
+    {
+        if (ShellGetFileInfo(null, 0x10 /* FILE_ATTRIBUTE_DIRECTORY */, out var info, (uint)Marshal.SizeOf<ShellFileInfo>(), 0x100 /* SHGFI_ICON */ | 0x10 /* SHGFI_USEFILEATTRIBUTES */) != IntPtr.Zero
+            && info.Icon != IntPtr.Zero)
+        {
+            try { return global::System.Drawing.Icon.FromHandle(info.Icon); }
+            finally { DestroyIcon(info.Icon); }
+        }
+        return null;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ShellFileInfo
+    {
+        public IntPtr Icon;
+        public IntPtr iIcon;
+        public uint Attributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string DisplayName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string TypeName;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr ShellGetFileInfo(string? path, uint attributes, out ShellFileInfo info, uint size, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr handle);
+
+    /// <summary>Vraie icône du fichier via le shell (pour un .lnk : celle de sa cible), convertie en ImageSource WPF gelée (cache par chemin).</summary>
+    private System.Windows.Media.ImageSource? ExtractIconImage(string path)
+    {
+        if (_iconImageCache.TryGetValue(path, out var cached)) return cached;
+        System.Windows.Media.ImageSource? result = null;
+        try
+        {
+            // ExtractAssociatedIcon ne retourne rien pour les dossiers (pas de gestionnaire
+            // shell enregistrable) ni pour certains fichiers sans type reconnu. On fournit
+            // donc un visuel de repli pour que chaque entrée du catalogue ait une icône.
+            global::System.Drawing.Icon? icon;
+            if (Directory.Exists(path))
+            {
+                icon = ShellFolderIcon();
+            }
+            else
+            {
+                icon = global::System.Drawing.Icon.ExtractAssociatedIcon(path);
+                if (icon is null) icon = global::System.Drawing.SystemIcons.Application;
+            }
+            if (icon is not null)
+            {
+                using var bmp = icon.ToBitmap();
+                using var ms = new MemoryStream();
+                bmp.Save(ms, global::System.Drawing.Imaging.ImageFormat.Png);
+                ms.Position = 0;
+                var bi = new BitmapImage();
+                bi.BeginInit();
+                bi.CacheOption = BitmapCacheOption.OnLoad;
+                bi.StreamSource = ms;
+                bi.EndInit();
+                bi.Freeze();
+                result = bi;
+            }
+        }
+        catch { result = null; }
+        _iconImageCache[path] = result;
+        return result;
+    }
+
+    private void LoadIconCatalog()
+    {
+        // Rafraîchit le catalogue (icônes créées sur le bureau scopées au profil actif en base).
+        try { _iconVisibility.ScanCatalog(_store, ActiveProfileId()); }
+        catch (Exception ex) { FileLog.Write("icons", $"Scan avant chargement du catalogue échoué : {ex.Message}"); }
+
+        foreach (var vm in _iconVMs) vm.PropertyChanged -= IconVm_PropertyChanged;
+        _iconVMs.Clear();
+        IconCatalogList.Items.Clear();
+
+        if (_selected is null)
+        {
+            IconProfileInfo.Text = "";
+            IconCatalogStatus.Text = "Sélectionnez un profil.";
+            return;
+        }
+
+        var visibility = _store.GetIconVisibilityMap(_selected.Id);
+        string? activeId = ActiveProfileId();
+        var activeProfile = activeId is null ? null : _store.GetProfile(activeId);
+        IconProfileInfo.Text = $"Icônes modifiées : « {_selected.Name} » — profil actif : « {activeProfile?.Name ?? "aucun"} ».";
+
+        // Dossiers où retrouver le fichier réel de chaque entrée (pour sa vraie icône),
+        // par ordre de priorité : bureau affiché, stash du profil, dossier d'origine, profils/stashs.
+        var userDirs = new System.Collections.Generic.List<string?>
+        {
+            _folders.GetCurrentDesktopFolder(),
+            _iconVisibility.StashDirForSlug(_selected.Slug),
+            _store.GetMeta("desktopFolder.beforeFirstSwitch"),
+        };
+        foreach (var p in _store.ListProfiles(includeDeleted: true))
+        {
+            userDirs.Add(string.IsNullOrWhiteSpace(p.DesktopFolderPath)
+                ? DeskPaths.DesktopFolderForSlug(p.Slug) : p.DesktopFolderPath);
+            userDirs.Add(_iconVisibility.StashDirForSlug(p.Slug));
+        }
+        string publicDir = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+
+        // Positions mémorisées du profil sélectionné (gestion par icône) : affichées par ligne.
+        var layoutByName = new System.Collections.Generic.Dictionary<string, IconLayoutItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var li in _store.LoadIconLayout(_selected.Id)) layoutByName[li.ItemName] = li;
+        bool canManagePosition = ActiveProfileId() == _selected.Id;
+
+        foreach (var item in _store.ListCatalogItems())
+        {
+            bool visible = item.Kind == DesktopItemKind.Public
+                || !visibility.TryGetValue(item.ItemKey, out bool v) || v;
+            string? path = ResolveItemPath(item, item.Kind == DesktopItemKind.Public
+                ? new System.Collections.Generic.List<string?> { publicDir }
+                : userDirs);
+            if (path is null)
+                continue; // fichier introuvable sur le disque : retiré de la liste après scan
+            string snapName = Path.GetFileNameWithoutExtension(item.FileName);
+            string? posText = layoutByName.TryGetValue(snapName, out var li) ? $"({li.PosX}, {li.PosY})" : null;
+            var vm = new IconCatalogViewModel(item, visible, path is null ? null : ExtractIconImage(path), posText, canManagePosition, path is not null);
+            vm.PropertyChanged += IconVm_PropertyChanged;
+            _iconVMs.Add(vm);
+            IconCatalogList.Items.Add(vm);
+        }
+        IconCatalogStatus.Text = _iconVMs.Count == 0
+            ? "Catalogue vide : cliquez « Scanner le bureau »."
+            : $"{_iconVMs.Count} icônes connues pour « {_selected.Name} ».";
+    }
+
+    private void IconVm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_updatingIconVisibility) return;
+        if (e.PropertyName != nameof(IconCatalogViewModel.Visible)) return;
+        if (sender is not IconCatalogViewModel vm || _selected is null) return;
+        bool isActive = ActiveProfileId() == _selected.Id;
+        if (isActive) CaptureLayoutTo(_selected);
+        try
+        {
+            if (isActive)
+            {
+                var sync = _orchestrator.SetActiveIconVisibility(_selected, vm.ItemKey, vm.Visible);
+                IconCatalogStatus.Text = sync.Detail + " (positions en cours de restauration)";
+            }
+            else
+            {
+                _store.SetIconVisibility(_selected.Id, vm.ItemKey, vm.Visible);
+                IconCatalogStatus.Text = "Appliqué au prochain basculement vers ce profil.";
+            }
+            _store.Audit("icons.visibility", JsonSerializer.Serialize(new { _selected.Slug, vm.ItemKey, vm.Visible }));
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("icons", $"Modification de visibilité échouée : {ex.Message}");
+            var visibility = _store.GetIconVisibilityMap(_selected.Id);
+            _updatingIconVisibility = true;
+            try { vm.Visible = !visibility.TryGetValue(vm.ItemKey, out bool saved) || saved; }
+            finally { _updatingIconVisibility = false; }
+            IconCatalogStatus.Text = $"Modification incomplète : {ex.Message}";
+        }
+    }
+
+    private IconCatalogViewModel? VmFromButton(object sender)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string key }) return null;
+        return _iconVMs.FirstOrDefault(v => string.Equals(v.ItemKey, key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Gestion individuelle : mémorise la position ACTUELLE de cet icône (et lui seul) pour le profil actif.</summary>
+    private void CaptureIconPosition_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = VmFromButton(sender);
+        if (vm is null || _selected is null) return;
+        if (ActiveProfileId() != _selected.Id)
+        {
+            IconCatalogStatus.Text = "Basculez d'abord sur ce profil : l'écran montre les icônes du profil actif.";
+            return;
+        }
+        if (_orchestrator.IsLayoutSettling)
+        {
+            IconCatalogStatus.Text = "Restauration du profil en cours.";
+            return;
+        }
+        if (!_icons.AreLayoutMonitorsAvailable(_store.LoadIconLayout(_selected.Id)))
+        {
+            IconCatalogStatus.Text = "Un écran de la disposition mémorisée est indisponible.";
+            return;
+        }
+        if (_icons.IsAutoArrangeOn())
+        {
+            IconCatalogStatus.Text = "Désactivez « Réorganiser automatiquement » pour mémoriser la position.";
+            return;
+        }
+        try
+        {
+            var found = _icons.SnapshotAuto()
+                .FirstOrDefault(i => string.Equals(i.ItemName, vm.SnapshotName, StringComparison.OrdinalIgnoreCase));
+            if (found is null)
+            {
+                IconCatalogStatus.Text = $"« {vm.DisplayName} » introuvable sur le bureau actuel (cachée pour ce profil ?).";
+                return;
+            }
+            _store.SaveIconLayoutItem(_selected.Id, found);
+            vm.PositionText = $"({found.PosX}, {found.PosY})";
+            _store.Audit("icons.positionCaptured", JsonSerializer.Serialize(new { _selected.Slug, vm.SnapshotName, found.PosX, found.PosY }));
+            IconCatalogStatus.Text = $"Position de « {vm.DisplayName} » mémorisée : ({found.PosX}, {found.PosY}). Les autres icônes ne sont pas touchées.";
+        }
+        catch (Exception ex)
+        {
+            IconCatalogStatus.Text = $"Capture de position impossible : {ex.Message}";
+        }
+    }
+
+    /// <summary>Gestion individuelle : replace CET icône seul à sa position mémorisée (échange sans cascade si la case est occupée).</summary>
+    private void RestoreIconPosition_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = VmFromButton(sender);
+        if (vm is null || _selected is null) return;
+        if (ActiveProfileId() != _selected.Id)
+        {
+            IconCatalogStatus.Text = "Basculez d'abord sur ce profil : l'écran montre les icônes du profil actif.";
+            return;
+        }
+        if (_orchestrator.IsLayoutSettling)
+        {
+            IconCatalogStatus.Text = "Restauration du profil en cours.";
+            return;
+        }
+        var target = _store.LoadIconLayout(_selected.Id)
+            .FirstOrDefault(i => string.Equals(i.ItemName, vm.SnapshotName, StringComparison.OrdinalIgnoreCase));
+        if (target is null)
+        {
+            IconCatalogStatus.Text = $"Aucune position mémorisée pour « {vm.DisplayName} » dans ce profil.";
+            return;
+        }
+        Guid? desktop = _virtualDesktops.TryGetCurrentDesktopId(out Guid current) ? current : null;
+        bool ok = _icons.RestoreSingle(target, () => _orchestrator.IsLayoutSettling ||
+            (desktop is Guid expected && (!_virtualDesktops.TryGetCurrentDesktopId(out Guid now) || now != expected)));
+        IconCatalogStatus.Text = ok
+            ? $"« {vm.DisplayName} » replacé en ({target.PosX}, {target.PosY})."
+            : $"« {vm.DisplayName} » n'a pas pu être replacé en ({target.PosX}, {target.PosY}) — « Réorganiser automatiquement » est-il désactivé ?";
+    }
+
+    private void ScanIconsCatalog_Click(object sender, RoutedEventArgs e)
+    {
+        int count = _iconVisibility.ScanCatalog(_store, ActiveProfileId());
+        LoadIconCatalog();
+        SetStatus($"Catalogue scanné : {count} icônes connues.");
+    }
+
+    // ---------- Automatisations ----------
+
+    private void RefreshAutomations()
+    {
+        var rules = _selected is null ? _store.ListAutomations() : _store.ListAutomations(_selected.Id);
+        AutomationsList.Items.Clear();
+        foreach (var r in rules)
+            AutomationsList.Items.Add($"#{r.Id} [{r.TriggerType}] {r.ActionType} {(r.Enabled ? "" : "(désactivée)")} — {Truncate(r.ParamsJson, 90)}");
+        AutomationsList.Tag = rules;
+    }
+
+    private void AddAutomation_Click(object sender, RoutedEventArgs e)
+    {
+        if (TriggerCombo.SelectedItem is not TriggerType trigger ||
+            ActionCombo.SelectedItem is not ActionType action)
+        {
+            SetStatus("Choisissez un déclencheur et une action."); return;
+        }
+        try { using var _ = JsonDocument.Parse(ParamsBox.Text); }
+        catch { SetStatus("ParamsJson invalide : corrigez le JSON avant d'ajouter."); return; }
+
+        var rule = new AutomationRule
+        {
+            DesktopId = _selected?.Id,
+            TriggerType = trigger,
+            ActionType = action,
+            ParamsJson = ParamsBox.Text.Trim(),
+            Enabled = true,
+            TimeoutSeconds = 30,
+        };
+        int id = _store.AddAutomation(rule);
+        _store.Audit("automation.added", JsonSerializer.Serialize(new { id }));
+        RefreshAutomations();
+        SetStatus($"Automation #{id} ajoutée (revalidée à l'exécution).");
+    }
+
+    private void RemoveAutomation_Click(object sender, RoutedEventArgs e)
+    {
+        if (AutomationsList.Tag is not System.Collections.Generic.IReadOnlyList<AutomationRule> rules) return;
+        int index = AutomationsList.SelectedIndex;
+        if (index < 0 || index >= rules.Count) { SetStatus("Sélectionnez une automation à supprimer."); return; }
+        _store.DeleteAutomation(rules[index].Id);
+        RefreshAutomations();
+        SetStatus("Automation supprimée.");
+    }
+
+    private void ApproveScript_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "Scripts PowerShell (*.ps1)|*.ps1",
+            Title = "Approuver un script PowerShell (son hash SHA256 sera stocké)",
+        };
+        if (dlg.ShowDialog() != true) return;
+        string hash = _runner.ApproveScript(dlg.FileName);
+        SetStatus($"Script approuvé : {Path.GetFileName(dlg.FileName)} (SHA256 {hash[..12]}…). Toute modification ultérieure bloquera l'exécution.");
+    }
+
+    // ---------- Planifications ----------
+
+    private void RefreshSchedules()
+    {
+        SchedulesList.Items.Clear();
+        foreach (var s in _store.ListSchedules())
+        {
+            string target = s.DesktopId is null ? "?" : _store.GetProfile(s.DesktopId)?.Name ?? "(profil supprimé)";
+            SchedulesList.Items.Add($"{s.TimeOfDay} -> {target} · rattrapage={(s.RunOnMissedTrigger ? "oui" : "non")} · dernier tir={s.LastFiredAt?.ToLocalTime():HH:mm}");
+        }
+    }
+
+    private void AddSchedule_Click(object sender, RoutedEventArgs e)
+    {
+        var entry = new ScheduleEntry
+        {
+            TimeOfDay = ScheduleTimeBox.Text.Trim(),
+            DesktopId = (ScheduleProfileCombo.SelectedItem as DesktopProfile)?.Id,
+            RunOnMissedTrigger = ScheduleCatchUpCheck.IsChecked == true,
+        };
+        if (!ScheduleCalculator.TryParseTimeOfDay(entry.TimeOfDay, out _))
+        {
+            SetStatus("Heure invalide : format HH:mm attendu."); return;
+        }
+        if (entry.DesktopId is null) { SetStatus("Choisissez un profil cible."); return; }
+
+        int id = _store.AddSchedule(entry);
+        RefreshSchedules();
+        SetStatus($"Planification #{id} ajoutée à {entry.TimeOfDay}.");
+    }
+
+    private void SchedulerTimer_Tick(object? sender, EventArgs e)
+    {
+        try
+        {
+            // Icônes créées sur le bureau entre-temps : scopées au profil actif (silencieux si rien de neuf).
+            try { _iconVisibility.ScanCatalog(_store, ActiveProfileId()); }
+            catch (Exception ex) { FileLog.Write("icons", $"Scan périodique échoué : {ex.Message}"); }
+
+            var now = DateTime.Now;
+            foreach (var s in _store.ListSchedules())
+            {
+                bool due = ScheduleCalculator.IsDue(s, now);
+                bool catchUp = !due && ScheduleCalculator.ShouldCatchUpMissed(s, now);
+                if (!due && !catchUp) continue;
+
+                var target = s.DesktopId is null ? null : _store.GetProfile(s.DesktopId);
+                if (target is not null)
+                {
+                    FileLog.Write("scheduler", $"Tir {(catchUp ? "rattrapage" : "horaire")} {s.TimeOfDay} -> {target.Name}");
+                    _orchestrator.SwitchTo(target);
+                }
+                _store.MarkScheduleFired(s.Id, DateTimeOffset.Now);
+            }
+            RefreshSchedules();
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("scheduler", $"Tick en échec : {ex.Message}");
+        }
+    }
+
+    // ---------- Widgets / État ----------
+
+    private void OpenClockWidget_Click(object sender, RoutedEventArgs e)
+    {
+        var w = new WidgetWindow { Owner = this };
+        w.Show();
+    }
+
+    private void RefreshState_Click(object sender, RoutedEventArgs e) => RefreshState();
+
+    private void RefreshState()
+    {
+        try
+        {
+            FeaturesList.Items.Clear();
+            var vd = _virtualDesktops.GetStatus();
+            FeaturesList.Items.Add($"Bureaux virtuels : {vd.State} — {vd.Detail}");
+            var ic = _icons.GetStatus();
+            FeaturesList.Items.Add($"Icônes : {ic.State} — {ic.Detail}");
+            string? displayedFolder = _folders.GetCurrentDesktopFolder();
+            FeaturesList.Items.Add($"Dossier Bureau affiché : {displayedFolder ?? "(illisible)"}" +
+                (_folders.IsOneDriveManaged() ? " — sous OneDrive KFM (conservé tel quel, staging de fichiers uniquement)" : ""));
+            FeaturesList.Items.Add(DesktopFolderService.IsDeskSphereProfileFolder(displayedFolder)
+                ? "Attention : état legacy (registre sur un dossier de profil) — réparé au prochain démarrage/switch, Explorer redémarrera une fois."
+                : "Registre Bureau : dossier d'origine conservé (visibilité par staging de fichiers).");
+
+            string vdCurrent = _virtualDesktops.TryGetCurrentDesktopId(out Guid id)
+                ? id.ToString()
+                : "(inconnu — API publique sans fenêtre au premier plan exploitable)";
+            StateInfo.Text = $"Build Windows : {_virtualDesktops.Build} · Agent : session utilisateur (sans admin) · Bureau virtuel courant : {vdCurrent}";
+
+            string logFile = Path.Combine(DeskPaths.LogsDir, $"desksphere-{DateTime.Now:yyyyMMdd}.log");
+            LogBox.Text = File.Exists(logFile) ? File.ReadAllText(logFile) : "(journal vide)";
+            LogBox.ScrollToEnd();
+        }
+        catch (Exception ex)
+        {
+            StateInfo.Text = $"État illisible : {ex.Message}";
+        }
+    }
+
+    private void RestoreOriginalFolder_Click(object sender, RoutedEventArgs e)
+    {
+        string? original = _store.GetMeta("desktopFolder.beforeFirstSwitch");
+        if (string.IsNullOrWhiteSpace(original))
+        {
+            SetStatus("Aucun dossier Bureau d'origine sauvegardé.");
+            return;
+        }
+
+        try
+        {
+            // 1) Registre sur le dossier d'origine (+ redémarrage Explorer seulement si
+            //    le registre pointait encore sur un dossier de profil legacy).
+            string? current = _folders.GetCurrentDesktopFolder();
+            bool registryFixed = false;
+            if (!string.Equals(current, original, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!_folders.TrySetDesktopFolder(original, force: true))
+                {
+                    SetStatus("Restauration refusée (voir journal).");
+                    RefreshState();
+                    return;
+                }
+                registryFixed = true;
+            }
+
+            // 2) Toutes les icônes rangées dans les stashs reviennent sur le bureau.
+            int restored = _iconVisibility.RestoreAllStashed(_store);
+            _folders.RefreshDesktopView(original);
+
+            // 3) Plus aucun profil n'est « actif » au sens staging.
+            _store.SetMeta("activeProfileId", "");
+            _store.Audit("folder.restored", JsonSerializer.Serialize(new { original, restored, registryFixed }));
+            if (registryFixed) DesktopFolderService.RestartExplorer();
+            _iconVisibility.ScanCatalog(_store, null);
+            SetStatus($"Bureau d'origine restauré : {original} ({restored} icône(s) sortie(s) des stashs). " +
+                      "Relancez un profil pour réappliquer sa sélection d'icônes.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Restauration échouée : {ex.Message}");
+            FileLog.Write("folder", $"Restauration d'origine échouée : {ex.Message}");
+        }
+        RefreshState();
+    }
+
+    private void Backup_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Base SQLite (*.db)|*.db",
+            FileName = $"desksphere-backup-{DateTime.Now:yyyyMMdd-HHmm}.db",
+            Title = "Sauvegarder la base DeskSphere",
+        };
+        if (dlg.ShowDialog() != true) return;
+        _store.BackupTo(dlg.FileName);
+        SetStatus($"Base sauvegardée : {dlg.FileName}");
+    }
+
+    // ---------- Divers ----------
+
+    /// <summary>Sélectionne par slug (les instances de ListProfiles sont nouvelles à chaque refresh, pas d'Equals métier).</summary>
+    private void SelectProfileBySlug(string slug)
+    {
+        for (int i = 0; i < ProfilesList.Items.Count; i++)
+        {
+            if ((ProfilesList.Items[i] as DesktopProfile)?.Slug == slug)
+            {
+                ProfilesList.SelectedIndex = i;
+                return;
+            }
+        }
+    }
+
+    private string? ActiveProfileId()
+    {
+        string? id = _store.GetMeta("activeProfileId");
+        return string.IsNullOrWhiteSpace(id) ? null : id;
+    }
+
+    private void SetStatus(string text) => StatusText.Text = text;
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!App.ForceExit)
+        {
+            e.Cancel = true;
+            Hide();
+            SetStatus("DeskSphere continue en zone de notification. Quitter via le menu du tray.");
+            return;
+        }
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _schedulerTimer.Stop();
+        _vdSyncTimer.Stop();
+        _layoutCaptureTimer.Stop();
+        _tray.Dispose();
+        _virtualDesktops.Dispose();
+        _store.Dispose();
+        base.OnClosed(e);
+    }
+}

@@ -1,0 +1,376 @@
+<Application x:Class="DeskSphere.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- ================= PALETTE MODERNE ================= -->
+        <Color x:Key="DsBgColor">#0A0B10</Color>
+        <Color x:Key="DsSurfaceColor">#14151B</Color>
+        <Color x:Key="DsPanelColor">#1E1F26</Color>
+        <Color x:Key="DsBorderColor">#2C2E36</Color>
+        <Color x:Key="DsBorderHoverColor">#3E4049</Color>
+        <Color x:Key="DsForegroundColor">#F5F5F5</Color>
+        <Color x:Key="DsTextLightColor">#D8D8DE</Color>
+        <Color x:Key="DsMutedColor">#9CA0A8</Color>
+        <Color x:Key="DsAccentColor">#6366F1</Color>
+        <Color x:Key="DsAccentHoverColor">#4F46E5</Color>
+        <Color x:Key="DsAccentActiveColor">#4338CA</Color>
+        <Color x:Key="DsSuccessColor">#10B981</Color>
+        <Color x:Key="DsDangerColor">#EF4444</Color>
+        <Color x:Key="DsWarningColor">#F59E0B</Color>
+
+        <SolidColorBrush x:Key="DsBackground" Color="{StaticResource DsBgColor}" />
+        <SolidColorBrush x:Key="DsSurface" Color="{StaticResource DsSurfaceColor}" />
+        <SolidColorBrush x:Key="DsPanel" Color="{StaticResource DsPanelColor}" />
+        <SolidColorBrush x:Key="DsBorder" Color="{StaticResource DsBorderColor}" />
+        <SolidColorBrush x:Key="DsBorderHover" Color="{StaticResource DsBorderHoverColor}" />
+        <SolidColorBrush x:Key="DsForeground" Color="{StaticResource DsForegroundColor}" />
+        <SolidColorBrush x:Key="DsTextLight" Color="{StaticResource DsTextLightColor}" />
+        <SolidColorBrush x:Key="DsMuted" Color="{StaticResource DsMutedColor}" />
+        <SolidColorBrush x:Key="DsAccent" Color="{StaticResource DsAccentColor}" />
+        <SolidColorBrush x:Key="DsAccentHover" Color="{StaticResource DsAccentHoverColor}" />
+        <SolidColorBrush x:Key="DsAccentActive" Color="{StaticResource DsAccentActiveColor}" />
+        <SolidColorBrush x:Key="DsAccentSoft" Color="#4F46E5" Opacity="0.10" />
+        <SolidColorBrush x:Key="DsSuccess" Color="{StaticResource DsSuccessColor}" />
+        <SolidColorBrush x:Key="DsDanger" Color="{StaticResource DsDangerColor}" />
+        <SolidColorBrush x:Key="DsWarning" Color="{StaticResource DsWarningColor}" />
+
+        <!-- ================= TYPOGRAPHIE ================= -->
+        <FontFamily x:Key="DsFont">Segoe UI, system-ui, -apple-system, sans-serif</FontFamily>
+
+        <!-- ================= TEXTBLOCK ================= -->
+        <Style TargetType="{x:Type TextBlock}" x:Key="Ds.Text.Body">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        </Style>
+
+        <Style TargetType="{x:Type TextBlock}" x:Key="Ds.Text.Label" BasedOn="{StaticResource Ds.Text.Body}">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{StaticResource DsMuted}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+
+        <Style TargetType="{x:Type TextBlock}" x:Key="Ds.Text.Heading">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
+        <Style TargetType="{x:Type TextBlock}" x:Key="Ds.Text.Subheading">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource DsMuted}" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+
+        <!-- ================= BOUTONS ================= -->
+        <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Base">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource DsBorderHover}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Primary" BasedOn="{StaticResource Ds.Button.Base}">
+            <Setter Property="Background" Value="{StaticResource DsAccent}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsAccent}" />
+            <Setter Property="Foreground" Value="White" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource DsAccentHover}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource DsAccentHover}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{StaticResource DsAccentActive}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource DsAccentActive}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Secondary" BasedOn="{StaticResource Ds.Button.Base}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsBorder}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource DsPanel}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource DsBorderHover}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Ghost" BasedOn="{StaticResource Ds.Button.Base}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource DsMuted}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource DsPanel}" />
+                    <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Danger" BasedOn="{StaticResource Ds.Button.Base}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsDanger}" />
+            <Setter Property="Foreground" Value="{StaticResource DsDanger}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource DsDanger}" />
+                    <Setter Property="Foreground" Value="White" />
+                    <Setter Property="BorderBrush" Value="{StaticResource DsDanger}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ================= INPUTS ================= -->
+        <Style TargetType="{x:Type TextBox}" x:Key="Ds.Input.Text">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="Background" Value="{StaticResource DsPanel}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource DsAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource DsBorderHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ComboBox}" x:Key="Ds.Input.Combo">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="Background" Value="{StaticResource DsPanel}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" />
+                            <ToggleButton x:Name="toggleButton" Background="Transparent" BorderBrush="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                            <ContentPresenter x:Name="contentPresenter" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            <Path x:Name="arrow" Data="M 0 0 L 4 4 L 8 0 Z" Fill="{StaticResource DsMuted}" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Popup x:Name="PART_Popup" AllowsTransparency="True" PopupAnimation="Slide" Placement="Bottom">
+                                <Border x:Name="popupBorder" Background="{StaticResource DsPanel}" BorderBrush="{StaticResource DsBorder}" BorderThickness="1" CornerRadius="6">
+                                    <ScrollViewer>
+                                        <ItemsPresenter x:Name="ItemsPresenter" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource DsAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource DsBorderHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type CheckBox}" x:Key="Ds.Input.Check">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="checkBorder" Width="18" Height="18" Background="{StaticResource DsPanel}" BorderBrush="{StaticResource DsBorder}" BorderThickness="1" CornerRadius="4" Margin="0,0,8,0" />
+                            <ContentPresenter x:Name="content" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="checkBorder" Property="Background" Value="{StaticResource DsAccent}" />
+                                <Setter TargetName="checkBorder" Property="BorderBrush" Value="{StaticResource DsAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="checkBorder" Property="BorderBrush" Value="{StaticResource DsBorderHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= LISTBOX ================= -->
+        <Style TargetType="{x:Type ListBox}" x:Key="Ds.List.Plain">
+            <Setter Property="Background" Value="{StaticResource DsPanel}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="Padding" Value="10,8" />
+                        <Setter Property="Margin" Value="0,0,0,6" />
+                        <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="6">
+                                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="border" Property="Background" Value="{StaticResource DsAccentSoft}" />
+                                            <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource DsAccent}" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="border" Property="Background" Value="{StaticResource DsSurface}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= CARD ================= -->
+        <Style TargetType="{x:Type Border}" x:Key="Ds.Card">
+            <Setter Property="Background" Value="{StaticResource DsPanel}" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="20" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+
+        <!-- ================= TAB CONTROL MODERNE ================= -->
+        <Style TargetType="{x:Type TabControl}" x:Key="Ds.Tabs.Modern">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Padding="0,0,0,14">
+                                <TabPanel x:Name="tabPanel" IsItemsHost="True" />
+                            </Border>
+
+                            <Border Grid.Row="1" Background="{StaticResource DsPanel}" CornerRadius="0,12,12,12" BorderBrush="{StaticResource DsBorder}" BorderThickness="1">
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0" />
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type TabItem}" x:Key="Ds.Tab.Modern">
+            <Setter Property="Foreground" Value="{StaticResource DsMuted}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="8">
+                            <ContentPresenter x:Name="content" ContentSource="Header" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource DsAccent}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource DsSurface}" />
+                                <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= WINDOW PAR DEFAUT ================= -->
+        <Style TargetType="{x:Type Window}">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="Foreground" Value="{StaticResource DsForeground}" />
+            <Setter Property="Background" Value="{StaticResource DsBackground}" />
+            <Setter Property="WindowStyle" Value="SingleBorderWindow" />
+            <Setter Property="BorderBrush" Value="{StaticResource DsBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </Application.Resources>
+</Application>

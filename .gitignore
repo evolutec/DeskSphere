@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+=ro
+*.dll
+*.exe
+*.pdb
+artifacts/
+DeskSphere.Core/artifacts/
+DeskSphere.Windows/artifacts/
