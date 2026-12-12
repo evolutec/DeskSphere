@@ -14,7 +14,10 @@
         <Border Grid.Column="0" Background="{StaticResource DsSurface}" BorderBrush="{StaticResource DsBorder}" BorderThickness="0,0,1,0" Padding="24,28,24,28">
             <StackPanel>
                 <StackPanel Margin="0,0,0,28">
-                    <TextBlock Text="DESKSPHERE" FontSize="17" FontWeight="Bold" Foreground="{StaticResource DsAccent}" Margin="0,0,0,4" />
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="{StaticResource AppLogo}" Width="24" Height="24" Margin="0,0,8,0" />
+                        <TextBlock Text="DESKSPHERE" FontSize="17" FontWeight="Bold" Foreground="{StaticResource DsAccent}" Margin="0,0,0,4" />
+                    </StackPanel>
                     <TextBlock Text="Profils de bureau" FontSize="12" Foreground="{StaticResource DsMuted}" />
                 </StackPanel>
 
