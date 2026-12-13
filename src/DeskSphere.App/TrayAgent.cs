@@ -31,10 +31,12 @@ public sealed class TrayAgent : IDisposable
         _switchTo = switchTo;
         _showWindow = showWindow;
         _exitApp = exitApp;
-        // Pas d'action « capturer les icônes » ici : la capture des positions est
-        // automatique (capture continue + capture à chaque bascule, voir MainWindow).
 
-        var menu = new Forms.ContextMenuStrip();
+        var menu = new Forms.ContextMenuStrip
+        {
+            Renderer = new TrayMenuRenderer(),
+            ImageScalingSize = new System.Drawing.Size(0, 0)
+        };
         menu.Opening += (_, _) => RebuildMenu(menu);
 
         _icon = new Forms.NotifyIcon
@@ -81,13 +83,13 @@ public sealed class TrayAgent : IDisposable
     {
         try
         {
-            var uri = new Uri("pack://application:,,,/Resources/deskSphere.png");
+            var uri = new Uri("pack://application:,,,/Resources/test.png");
             var streamInfo = Application.GetResourceStream(uri);
             if (streamInfo == null || streamInfo.Stream == null)
                 return SystemIcons.Application;
             using var src = new System.Drawing.Bitmap(streamInfo.Stream);
-            // Zone de notification : 32 px couvre 100 % et haut DPI, Windows réadapte si besoin.
-            using var resized = new System.Drawing.Bitmap(src, new System.Drawing.Size(32, 32));
+            // Zone de notification : 64 px couvre haut DPI et rend l'icône bien visible dans le tray.
+            using var resized = new System.Drawing.Bitmap(src, new System.Drawing.Size(48, 48));
             var hicon = resized.GetHicon();
             return Icon.FromHandle(hicon);
         }
@@ -101,5 +103,70 @@ public sealed class TrayAgent : IDisposable
     {
         _icon.Visible = false;
         _icon.Dispose();
+    }
+
+    /// <summary>
+    /// Renderer de menu contextuel sombre/clair adapté au thème Windows.
+    /// Utilise les couleurs du système pour rester lisible quel que soit le thème.
+    /// </summary>
+    private sealed class TrayMenuRenderer : Forms.ToolStripProfessionalRenderer
+    {
+        private static readonly bool IsLightTheme;
+
+        static TrayMenuRenderer()
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                IsLightTheme = key?.GetValue("AppsUseLightTheme") is int v && v == 1;
+            }
+            catch
+            {
+                IsLightTheme = false;
+            }
+        }
+
+        protected override void OnRenderToolStripBackground(Forms.ToolStripRenderEventArgs e)
+        {
+            e.Graphics.Clear(IsLightTheme ? Color.FromArgb(243, 244, 246) : Color.FromArgb(16, 18, 26));
+        }
+
+        protected override void OnRenderMenuItemBackground(Forms.ToolStripItemRenderEventArgs e)
+        {
+            if (e.Item.Selected)
+            {
+                e.Graphics.FillRectangle(new SolidBrush(IsLightTheme
+                    ? Color.FromArgb(229, 231, 235)
+                    : Color.FromArgb(30, 31, 38)), e.Item.ContentRectangle);
+            }
+            else
+            {
+                base.OnRenderMenuItemBackground(e);
+            }
+        }
+
+        protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = IsLightTheme ? Color.FromArgb(17, 24, 39) : Color.FromArgb(245, 245, 245);
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderSeparator(Forms.ToolStripSeparatorRenderEventArgs e)
+        {
+            e.Graphics.DrawLine(new Pen(IsLightTheme
+                ? Color.FromArgb(209, 213, 219)
+                : Color.FromArgb(44, 46, 54)),
+                e.Item.ContentRectangle.Left, e.Item.ContentRectangle.Top + e.Item.ContentRectangle.Height / 2,
+                e.Item.ContentRectangle.Right, e.Item.ContentRectangle.Top + e.Item.ContentRectangle.Height / 2);
+        }
+
+        /// <summary>
+        /// Supprime la colonne d'image blanche à gauche des items du menu contextuel.
+        /// </summary>
+        protected override void OnRenderImageMargin(Forms.ToolStripRenderEventArgs e)
+        {
+            // Ne rien dessiner : pas de colonne d'image, pas de barre blanche.
+        }
     }
 }

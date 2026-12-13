@@ -50,8 +50,6 @@ public sealed class SwitchOrchestrator
             if (!IsLayoutSettling) Volatile.Write(ref _layoutCaptureBlocked, int.MaxValue);
     }
 
-    public event Action<string, string>? Notified;
-
     public IconSyncResult SetActiveIconVisibility(DesktopProfile profile, string itemKey, bool visible)
     {
         int seq;
@@ -293,9 +291,6 @@ public sealed class SwitchOrchestrator
 
             _store.SetMeta("activeProfileId", profile.Id);
             _store.Audit("switch.ok", JsonSerializer.Serialize(new { profile.Id, profile.Name }));
-            Notified?.Invoke("DeskSphere", sync.Unavailable > 0
-                ? $"Profil actif : {profile.Name}. {sync.Unavailable} icône(s) indisponible(s) ; voir le journal."
-                : $"Profil actif : {profile.Name}");
             FileLog.Write("switch", $"OK -> {profile.Name}");
             if (targetLayout.Count > 0)
             {
@@ -381,7 +376,7 @@ public sealed class SwitchOrchestrator
             {
                 if (Interlocked.CompareExchange(ref _layoutSettlingSeq, 0, seq) == seq &&
                     Volatile.Read(ref _layoutCaptureBlocked) == seq)
-                    Notified?.Invoke("DeskSphere", $"Positions de {profileName} non restaurées ; capture automatique suspendue.");
+                    FileLog.Write("switch", $"Positions de {profileName} non restaurées ; capture automatique suspendue.");
             }
         });
     }

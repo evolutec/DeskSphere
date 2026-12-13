@@ -6,7 +6,7 @@
         <!-- ================= PALETTE MODERNE ================= -->
         <Color x:Key="DsBgColor">#0A0B10</Color>
         <Color x:Key="DsSurfaceColor">#14151B</Color>
-        <Color x:Key="DsPanelColor">#1E1F26</Color>
+        <Color x:Key="DsPanelColor">#20222B</Color>
         <Color x:Key="DsBorderColor">#2C2E36</Color>
         <Color x:Key="DsBorderHoverColor">#3E4049</Color>
         <Color x:Key="DsForegroundColor">#F5F5F5</Color>
@@ -28,9 +28,10 @@
         <SolidColorBrush x:Key="DsTextLight" Color="{StaticResource DsTextLightColor}" />
         <SolidColorBrush x:Key="DsMuted" Color="{StaticResource DsMutedColor}" />
         <SolidColorBrush x:Key="DsAccent" Color="{StaticResource DsAccentColor}" />
+        <SolidColorBrush x:Key="DsAccentForeground" Color="White" />
         <SolidColorBrush x:Key="DsAccentHover" Color="{StaticResource DsAccentHoverColor}" />
         <SolidColorBrush x:Key="DsAccentActive" Color="{StaticResource DsAccentActiveColor}" />
-        <SolidColorBrush x:Key="DsAccentSoft" Color="#4F46E5" Opacity="0.10" />
+        <SolidColorBrush x:Key="DsAccentSoft" Color="#4F46E5" Opacity="0.16" />
         <SolidColorBrush x:Key="DsSuccess" Color="{StaticResource DsSuccessColor}" />
         <SolidColorBrush x:Key="DsDanger" Color="{StaticResource DsDangerColor}" />
         <SolidColorBrush x:Key="DsWarning" Color="{StaticResource DsWarningColor}" />
@@ -109,7 +110,7 @@
         <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Primary" BasedOn="{StaticResource Ds.Button.Base}">
             <Setter Property="Background" Value="{DynamicResource DsAccent}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DsAccent}" />
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource DsAccentHover}" />
@@ -160,26 +161,54 @@
 
         <!-- Boutons de sélection du thème (plaquettes sur une ligne) -->
         <Style TargetType="{x:Type Button}" x:Key="Ds.ThemeButton" BasedOn="{StaticResource Ds.Button.Ghost}">
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="MinWidth" Value="92" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinWidth" Value="112" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Margin" Value="0,0,8,8" />
         </Style>
 
         <!-- Boutons de sélection de la couleur d'accent (échantillons de couleur sur une ligne) -->
         <Style TargetType="{x:Type Button}" x:Key="Ds.AccentButton" BasedOn="{StaticResource Ds.Button.Ghost}">
             <Setter Property="Padding" Value="8,6" />
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="MinWidth" Value="32" />
-            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="MinWidth" Value="38" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="White" />
         </Style>
 
         <!-- Boutons de sélection des bundles de couleurs (sur une ligne) -->
         <Style TargetType="{x:Type Button}" x:Key="Ds.BundleButton" BasedOn="{StaticResource Ds.Button.Ghost}">
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="MinWidth" Value="104" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+        </Style>
+
+        <Style TargetType="{x:Type ContextMenu}">
+            <Setter Property="Background" Value="{DynamicResource DsPanel}" />
+            <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DsBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <StackPanel IsItemsHost="True" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="{x:Type MenuItem}">
+            <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="12,8" />
         </Style>
 
         <!-- ================= INPUTS ================= -->
@@ -294,7 +323,7 @@
                         <Setter Property="BorderBrush" Value="Transparent" />
                         <Setter Property="Padding" Value="12,10" />
                         <Setter Property="Margin" Value="0,0,0,8" />
-                        <Setter Property="Foreground" Value="{DynamicResource DsTextLight}" />
+                        <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
                         <Setter Property="Cursor" Value="Hand" />
                         <Setter Property="Template">
                             <Setter.Value>
@@ -303,14 +332,14 @@
                                         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                                     </Border>
                                     <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsSurface}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
+                                            </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
                                             <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccent}" />
-                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
-                                        </Trigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="border" Property="Background" Value="{DynamicResource DsSurface}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -362,7 +391,7 @@
         <!-- ================= CARD ================= -->
         <Style TargetType="{x:Type Border}" x:Key="Ds.Card">
             <Setter Property="Background" Value="{DynamicResource DsPanel}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DsBorder}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DsBorderHover}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="20" />
@@ -391,7 +420,7 @@
                                 <TabPanel x:Name="tabPanel" IsItemsHost="True" />
                             </Border>
 
-                            <Border Grid.Row="1" Background="{DynamicResource DsPanel}" CornerRadius="0,12,12,12" BorderBrush="{DynamicResource DsBorder}" BorderThickness="1">
+                            <Border Grid.Row="1" Background="Transparent" CornerRadius="0,12,12,12" BorderBrush="{DynamicResource DsBorder}" BorderThickness="1">
                                 <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0" />
                             </Border>
                         </Grid>
@@ -406,19 +435,19 @@
             <Setter Property="BorderBrush" Value="{DynamicResource DsBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="16,10" />
-            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
                             <ContentPresenter x:Name="content" ContentSource="Header" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccent}" />
                                 <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccent}" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">

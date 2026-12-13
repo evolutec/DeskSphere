@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     private readonly AutomationRunner _runner;
     private readonly SwitchOrchestrator _orchestrator;
     private readonly TrayAgent _tray;
-    private readonly DispatcherTimer _schedulerTimer;
     private readonly DispatcherTimer _vdSyncTimer;
     private readonly DispatcherTimer _layoutCaptureTimer;
     // État capture continue (voir ContinuousLayoutCapture_Tick)
@@ -64,18 +63,21 @@ public partial class MainWindow : Window
         // Colore la barre de titre avec l'accent actuel
         ApplyWindowCaptionColor();
 
+        // Icône haute résolution pour l'application (fenêtre + barre des tâches Windows)
+        try
+        {
+            var uri = new Uri("pack://application:,,,/Resources/test.png");
+            var bmp = new BitmapImage(uri);
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            this.Icon = bmp;
+        }
+        catch { /* garde l'icône définie dans le XAML */ }
+
         _store = new DeskStore();
         _runner = new AutomationRunner(_store);
         var appHandle = new WindowInteropHelper(this).EnsureHandle();
         _orchestrator = new SwitchOrchestrator(_store, _virtualDesktops, _runner, appHandle);
         _runner.Orchestrator = _orchestrator;
-
-        _runner.Notified += (t, m) => _tray!.Notify(t, m);
-        _orchestrator.Notified += (t, m) =>
-        {
-            if (Dispatcher.CheckAccess()) _tray!.Notify(t, m);
-            else Dispatcher.InvokeAsync(() => _tray!.Notify(t, m));
-        };
 
         _tray = new TrayAgent(
             profiles: () => _store.ListProfiles(),
@@ -95,15 +97,6 @@ public partial class MainWindow : Window
                 App.ForceExit = true;
                 Application.Current.Shutdown();
             }));
-
-        TriggerCombo.ItemsSource = Enum.GetValues<TriggerType>();
-        ActionCombo.ItemsSource = Enum.GetValues<ActionType>();
-        TriggerCombo.SelectedItem = TriggerType.DesktopSwitch;
-        ActionCombo.SelectedItem = ActionType.Notify;
-
-        _schedulerTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        _schedulerTimer.Tick += SchedulerTimer_Tick;
-        _schedulerTimer.Start();
 
         // Synchro bidirectionnelle type WorkTop : si l'utilisateur change de bureau
         // virtuel Windows (Ctrl+Win+Flèches — raccourci système non interceptable),
@@ -160,8 +153,6 @@ public partial class MainWindow : Window
         RefreshProfiles();
         if (ActiveProfileId() is { } activeId && _store.GetProfile(activeId) is { } selectedActiveProfile)
             SelectProfileBySlug(selectedActiveProfile.Slug);
-        RefreshAutomations();
-        RefreshSchedules();
         RefreshState();
         Loaded += (_, _) => RefreshState();
 
@@ -177,7 +168,7 @@ public partial class MainWindow : Window
 
         string savedBundle = _store.GetMeta("ui.bundle") ?? "Classique";
         _currentBundle = savedBundle;
-        ApplyBundle(savedBundle);
+        if (Bundles.ContainsKey(savedBundle)) ApplyBundle(savedBundle);
         UpdateBundleButtonStates(savedBundle);
     }
 
@@ -188,7 +179,6 @@ public partial class MainWindow : Window
         string? selectedId = _selected?.Id;
         var profiles = _store.ListProfiles();
         ProfilesList.ItemsSource = profiles;
-        ScheduleProfileCombo.ItemsSource = profiles;
         if (profiles.Count > 0)
         {
             int selectedIndex = profiles.ToList().FindIndex(p => p.Id == selectedId);
@@ -212,8 +202,29 @@ public partial class MainWindow : Window
         DesktopFolderBox.Text = _selected.DesktopFolderPath ?? DeskPaths.DesktopFolderForSlug(_selected.Slug);
         _loadedVdGuid = _selected?.VirtualDesktopGuid;
         RefreshVirtualDesktopInfo();
-        RefreshAutomations();
         LoadIconCatalog();
+    }
+
+    private void ProfileActions_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not DesktopProfile profile) return;
+
+        ProfilesList.SelectedItem = profile;
+        var menu = new System.Windows.Controls.ContextMenu();
+        menu.Items.Add(new System.Windows.Controls.MenuItem
+        {
+            Header = "Basculer vers ce profil",
+        });
+        ((System.Windows.Controls.MenuItem)menu.Items[0]).Click += SwitchProfile_Click;
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        var delete = new System.Windows.Controls.MenuItem { Header = "Supprimer le profil", IsEnabled = _store.ListProfiles().Count > 1 };
+        delete.Click += DeleteProfile_Click;
+        menu.Items.Add(delete);
+
+        button.ContextMenu = menu;
+        menu.PlacementTarget = button;
+        menu.IsOpen = true;
+        e.Handled = true;
     }
 
     private void RefreshVirtualDesktopInfo()
@@ -1253,133 +1264,7 @@ public partial class MainWindow : Window
         SetStatus($"Catalogue scanné : {count} icônes connues.");
     }
 
-    // ---------- Automatisations ----------
-
-    private void RefreshAutomations()
-    {
-        var rules = _selected is null ? _store.ListAutomations() : _store.ListAutomations(_selected.Id);
-        AutomationsList.Items.Clear();
-        foreach (var r in rules)
-            AutomationsList.Items.Add($"#{r.Id} [{r.TriggerType}] {r.ActionType} {(r.Enabled ? "" : "(désactivée)")} — {Truncate(r.ParamsJson, 90)}");
-        AutomationsList.Tag = rules;
-    }
-
-    private void AddAutomation_Click(object sender, RoutedEventArgs e)
-    {
-        if (TriggerCombo.SelectedItem is not TriggerType trigger ||
-            ActionCombo.SelectedItem is not ActionType action)
-        {
-            SetStatus("Choisissez un déclencheur et une action."); return;
-        }
-        try { using var _ = JsonDocument.Parse(ParamsBox.Text); }
-        catch { SetStatus("ParamsJson invalide : corrigez le JSON avant d'ajouter."); return; }
-
-        var rule = new AutomationRule
-        {
-            DesktopId = _selected?.Id,
-            TriggerType = trigger,
-            ActionType = action,
-            ParamsJson = ParamsBox.Text.Trim(),
-            Enabled = true,
-            TimeoutSeconds = 30,
-        };
-        int id = _store.AddAutomation(rule);
-        _store.Audit("automation.added", JsonSerializer.Serialize(new { id }));
-        RefreshAutomations();
-        SetStatus($"Automation #{id} ajoutée (revalidée à l'exécution).");
-    }
-
-    private void RemoveAutomation_Click(object sender, RoutedEventArgs e)
-    {
-        if (AutomationsList.Tag is not System.Collections.Generic.IReadOnlyList<AutomationRule> rules) return;
-        int index = AutomationsList.SelectedIndex;
-        if (index < 0 || index >= rules.Count) { SetStatus("Sélectionnez une automation à supprimer."); return; }
-        _store.DeleteAutomation(rules[index].Id);
-        RefreshAutomations();
-        SetStatus("Automation supprimée.");
-    }
-
-    private void ApproveScript_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.OpenFileDialog
-        {
-            Filter = "Scripts PowerShell (*.ps1)|*.ps1",
-            Title = "Approuver un script PowerShell (son hash SHA256 sera stocké)",
-        };
-        if (dlg.ShowDialog() != true) return;
-        string hash = _runner.ApproveScript(dlg.FileName);
-        SetStatus($"Script approuvé : {Path.GetFileName(dlg.FileName)} (SHA256 {hash[..12]}…). Toute modification ultérieure bloquera l'exécution.");
-    }
-
-    // ---------- Planifications ----------
-
-    private void RefreshSchedules()
-    {
-        SchedulesList.Items.Clear();
-        foreach (var s in _store.ListSchedules())
-        {
-            string target = s.DesktopId is null ? "?" : _store.GetProfile(s.DesktopId)?.Name ?? "(profil supprimé)";
-            SchedulesList.Items.Add($"{s.TimeOfDay} -> {target} · rattrapage={(s.RunOnMissedTrigger ? "oui" : "non")} · dernier tir={s.LastFiredAt?.ToLocalTime():HH:mm}");
-        }
-    }
-
-    private void AddSchedule_Click(object sender, RoutedEventArgs e)
-    {
-        var entry = new ScheduleEntry
-        {
-            TimeOfDay = ScheduleTimeBox.Text.Trim(),
-            DesktopId = (ScheduleProfileCombo.SelectedItem as DesktopProfile)?.Id,
-            RunOnMissedTrigger = ScheduleCatchUpCheck.IsChecked == true,
-        };
-        if (!ScheduleCalculator.TryParseTimeOfDay(entry.TimeOfDay, out _))
-        {
-            SetStatus("Heure invalide : format HH:mm attendu."); return;
-        }
-        if (entry.DesktopId is null) { SetStatus("Choisissez un profil cible."); return; }
-
-        int id = _store.AddSchedule(entry);
-        RefreshSchedules();
-        SetStatus($"Planification #{id} ajoutée à {entry.TimeOfDay}.");
-    }
-
-    private void SchedulerTimer_Tick(object? sender, EventArgs e)
-    {
-        try
-        {
-            // Icônes créées sur le bureau entre-temps : scopées au profil actif (silencieux si rien de neuf).
-            try { _iconVisibility.ScanCatalog(_store, ActiveProfileId()); }
-            catch (Exception ex) { FileLog.Write("icons", $"Scan périodique échoué : {ex.Message}"); }
-
-            var now = DateTime.Now;
-            foreach (var s in _store.ListSchedules())
-            {
-                bool due = ScheduleCalculator.IsDue(s, now);
-                bool catchUp = !due && ScheduleCalculator.ShouldCatchUpMissed(s, now);
-                if (!due && !catchUp) continue;
-
-                var target = s.DesktopId is null ? null : _store.GetProfile(s.DesktopId);
-                if (target is not null)
-                {
-                    FileLog.Write("scheduler", $"Tir {(catchUp ? "rattrapage" : "horaire")} {s.TimeOfDay} -> {target.Name}");
-                    _orchestrator.SwitchTo(target);
-                }
-                _store.MarkScheduleFired(s.Id, DateTimeOffset.Now);
-            }
-            RefreshSchedules();
-        }
-        catch (Exception ex)
-        {
-            FileLog.Write("scheduler", $"Tick en échec : {ex.Message}");
-        }
-    }
-
     // ---------- Widgets / État ----------
-
-    private void OpenClockWidget_Click(object sender, RoutedEventArgs e)
-    {
-        var w = new WidgetWindow { Owner = this };
-        w.Show();
-    }
 
     private void RefreshState_Click(object sender, RoutedEventArgs e) => RefreshState();
 
@@ -1513,11 +1398,14 @@ public partial class MainWindow : Window
     {
         if (sender is not Button button) return;
         string tag = button.Tag?.ToString() ?? "Dark";
+        _currentBundle = "Personnalisé";
         _currentTheme = tag;
         ApplyTheme(tag);
         _store.SetMeta("ui.theme", tag);
+        _store.SetMeta("ui.bundle", _currentBundle);
         _store.Audit("ui.theme.changed", JsonSerializer.Serialize(new { theme = tag }));
         UpdateThemeButtonStates(tag);
+        UpdateBundleButtonStates(_currentBundle);
     }
 
     private void UpdateThemeButtonStates(string activeTag)
@@ -1535,7 +1423,7 @@ public partial class MainWindow : Window
         {
             button.Background = new SolidColorBrush((Color)resources["DsAccentColor"]!);
             button.BorderBrush = new SolidColorBrush((Color)resources["DsAccentColor"]!);
-            button.Foreground = Brushes.White;
+            button.Foreground = GetAccentForeground((Color)resources["DsAccentColor"]!);
         }
         else
         {
@@ -1549,11 +1437,14 @@ public partial class MainWindow : Window
     {
         if (sender is not Button button) return;
         string hex = button.Tag?.ToString() ?? "#6366F1";
+        _currentBundle = "Personnalisé";
         ApplyAccentColor(hex);
         ApplyWindowCaptionColor();
         _store.SetMeta("ui.accent", hex);
+        _store.SetMeta("ui.bundle", _currentBundle);
         _store.Audit("ui.accent.changed", JsonSerializer.Serialize(new { accent = hex }));
         UpdateAccentButtonStates(hex);
+        UpdateBundleButtonStates(_currentBundle);
     }
 
     private void UpdateAccentButtonStates(string activeHex)
@@ -1578,15 +1469,16 @@ public partial class MainWindow : Window
         {
             button.Background = new SolidColorBrush(color.Value);
             button.BorderBrush = new SolidColorBrush(color.Value);
-            button.Foreground = Brushes.White;
+            button.Foreground = GetAccentForeground(color.Value);
         }
         else
         {
             button.Background = new SolidColorBrush(color.Value);
             button.BorderBrush = new SolidColorBrush((Color)resources["DsBorderColor"]!);
-            button.Foreground = Brushes.White;
+            button.Foreground = GetAccentForeground(color.Value);
         }
-        button.Opacity = active ? 1.0 : 0.55;
+        button.Content = active ? "✓" : string.Empty;
+        button.Opacity = active ? 1.0 : 0.72;
     }
 
     // ----- Bundles de couleurs -----
@@ -1617,6 +1509,9 @@ public partial class MainWindow : Window
         _currentBundle = tag;
         ApplyBundle(tag);
         _store.SetMeta("ui.bundle", tag);
+        _store.SetMeta("ui.theme", _currentTheme);
+        if (Bundles.TryGetValue(tag, out var selectedBundle))
+            _store.SetMeta("ui.accent", selectedBundle.Accent);
         _store.Audit("ui.bundle.changed", JsonSerializer.Serialize(new { bundle = tag }));
         UpdateBundleButtonStates(tag);
     }
@@ -1683,7 +1578,7 @@ public partial class MainWindow : Window
         {
             button.Background = new SolidColorBrush((Color)resources["DsAccentColor"]!);
             button.BorderBrush = new SolidColorBrush((Color)resources["DsAccentColor"]!);
-            button.Foreground = Brushes.White;
+            button.Foreground = GetAccentForeground((Color)resources["DsAccentColor"]!);
         }
         else
         {
@@ -1796,6 +1691,23 @@ public partial class MainWindow : Window
                 resources[brushKey] = new System.Windows.Media.SolidColorBrush(color);
             }
         }
+        if (resources["DsAccentColor"] is System.Windows.Media.Color accent)
+        {
+            resources["DsAccentSoft"] = new System.Windows.Media.SolidColorBrush(accent) { Opacity = 0.16 };
+            resources["DsAccentForeground"] = GetAccentForeground(accent);
+        }
+    }
+
+    private static Brush GetAccentForeground(Color color)
+    {
+        static double Linear(byte channel)
+        {
+            double value = channel / 255.0;
+            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+        }
+
+        double luminance = 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        return luminance > 0.179 ? Brushes.Black : Brushes.White;
     }
 
     /// <summary>Force le rafraîchissement complet de l'arbre visuel pour que DynamicResource se ré-évalue.</summary>
@@ -1876,7 +1788,6 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        _schedulerTimer.Stop();
         _vdSyncTimer.Stop();
         _layoutCaptureTimer.Stop();
         _tray.Dispose();

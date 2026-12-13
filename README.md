@@ -9,7 +9,7 @@ Quand vous passez de "Travail" à "Perso" (Ctrl+Win+Flèches), toutes vos icône
 
 ## Ce que fait DeskSphere
 
-- **Chaque bureau virtuel a ses propres icônes** — basculez d'un bureau à l'autre, votre arrangement d'icônes vous attend.
+- **Chaque bureau virtuel a ses propres icônes et son propre fond d'écran** — basculez d'un bureau à l'autre, votre bureau personnalisé  vous attend.
 - **Profils indépendants** — créez des profils (Travail, Jeux, Admin…) avec chacun son fond d'écran, ses icônes visibles et ses positions mémorisées.
 - **Sans redémarrage d'Explorer** — les icônes apparaissent et disparaissent à la volée, aucune relance de session requise.
 - **L'application vous suit** — quand vous changez de bureau virtuel, la fenêtre de DeskSphere bascule avec vous.
