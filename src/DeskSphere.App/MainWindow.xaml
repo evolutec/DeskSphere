@@ -12,7 +12,7 @@
 
         <!-- ================= COLONNE GAUCHE : PROFILS ================= -->
         <Border Grid.Column="0" Background="Transparent" BorderBrush="{DynamicResource DsBorder}" BorderThickness="0,0,1,0" Padding="24,28,24,28">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ScrollViewer VerticalScrollBarVisibility="Hidden">
                 <StackPanel>
                 <StackPanel Margin="0,0,0,28">
                     <Image Source="pack://application:,,,/Resources/logo%20192-192.png" Width="96" Height="96" Margin="0,0,0,12" Stretch="Uniform" />
@@ -32,7 +32,8 @@
                         </StackPanel>
                         <ListBox x:Name="ProfilesList" SelectionChanged="ProfilesList_SelectionChanged"
                                  Style="{StaticResource Ds.List.Profiles}" MinHeight="100" MaxHeight="300"
-                                 Background="Transparent" BorderThickness="0">
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.VerticalScrollBarVisibility="Hidden">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid>
@@ -83,15 +84,6 @@
                                    Foreground="{DynamicResource DsMuted}" FontSize="11.5" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
-
-                <!-- La sauvegarde reste visible en permanence. Les autres actions sont dans ⋮. -->
-                <Border Style="{StaticResource Ds.Card}" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="Profil sélectionné" Style="{StaticResource Ds.Text.Label}" Margin="0,0,0,10" />
-                        <Button x:Name="SaveProfileButton" Content="Sauvegarder" Click="SaveProfile_Click"
-                                Style="{StaticResource Ds.Button.Primary}" Margin="0" />
-                    </StackPanel>
-                </Border>
             </StackPanel></ScrollViewer>
         </Border>
 
@@ -106,12 +98,10 @@
                 <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged"
                             Style="{StaticResource Ds.Tabs.Modern}">
 
-                    <!-- Onglet : Profil -->
+                                        <!-- Onglet : Profil -->
                     <TabItem Header="Profil" Style="{StaticResource Ds.Tab.Modern}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" Padding="0,0,12,0">
                             <StackPanel Margin="0">
-                                <TextBlock Text="Configurez le profil sélectionné et ses paramètres de bureau."
-                                           Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,22" />
 
                                 <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16">
                                     <StackPanel>
@@ -135,6 +125,23 @@
                                                    Foreground="{DynamicResource DsMuted}" Margin="0,0,0,14" FontSize="11.5" />
                                         <TextBlock x:Name="IconInfo" Style="{StaticResource Ds.Text.Body}"
                                                    Foreground="{DynamicResource DsMuted}" Margin="0,0,0,0" FontSize="11.5" />
+                                        <Button x:Name="SaveProfileButton" Content="Sauvegarder" Click="SaveProfile_Click"
+                                                Style="{StaticResource Ds.Button.Primary}" Margin="0,16,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Card : Bureaux virtuels -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
+                                    <StackPanel>
+                                        <TextBlock Text="Lie vos profils DeskSphere aux bureaux virtuels Windows 11."
+                                                   Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,14" />
+
+                                        <TextBlock x:Name="VdMappingStatus" Style="{StaticResource Ds.Text.Body}"
+                                                   Foreground="{DynamicResource DsMuted}" Margin="0,0,0,0" FontSize="11.5" />
+
+                                        <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Hidden">
+                                            <StackPanel x:Name="VdMappingPanel" />
+                                        </ScrollViewer>
                                     </StackPanel>
                                 </Border>
 
@@ -144,27 +151,33 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-
-                    <!-- Onglet : Icônes -->
+<!-- Onglet : Icônes -->
                     <TabItem x:Name="IconsTabItem" Header="Icônes" Style="{StaticResource Ds.Tab.Modern}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <ScrollViewer x:Name="IconsScrollViewer" VerticalScrollBarVisibility="Hidden" Padding="0,0,12,0">
                             <StackPanel Margin="0">
-                                <TextBlock Text="Choisissez les icônes affichées pour le profil sélectionné. Les icônes « public » ne sont jamais déplacées."
-                                           Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,22" />
+                                <!-- Card : actions et info du profil -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
+                                    <StackPanel>
+                                        <TextBlock Text="Choisissez les icônes affichées pour le profil sélectionné. Les icônes « public » ne sont jamais déplacées."
+                                                   Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,14" />
 
-                                <WrapPanel Margin="0,0,0,16">
-                                    <Button Content="Scanner le bureau" Click="ScanIconsCatalog_Click"
-                                            Style="{StaticResource Ds.Button.Secondary}" Padding="12,8" />
-                                    <TextBlock x:Name="IconCatalogStatus" Foreground="{DynamicResource DsMuted}"
-                                               VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12" />
-                                </WrapPanel>
+                                        <WrapPanel Margin="0,0,0,14">
+                                            <Button Content="Scanner le bureau" Click="ScanIconsCatalog_Click"
+                                                    Style="{StaticResource Ds.Button.Secondary}" Padding="12,8" />
+                                            <TextBlock x:Name="IconCatalogStatus" Foreground="{DynamicResource DsMuted}"
+                                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12" />
+                                        </WrapPanel>
 
-                                <TextBlock x:Name="IconProfileInfo" Style="{StaticResource Ds.Text.Body}"
-                                           Foreground="{DynamicResource DsForeground}" Margin="0,0,0,14" FontSize="12.5" />
+                                        <TextBlock x:Name="IconProfileInfo" Style="{StaticResource Ds.Text.Body}"
+                                                   Foreground="{DynamicResource DsForeground}" Margin="0,0,0,0" FontSize="12.5" />
+                                    </StackPanel>
+                                </Border>
 
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0">
+                                <!-- Card : catalogue des icônes -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0" Padding="20">
                                     <ListBox x:Name="IconCatalogList" Background="Transparent" BorderThickness="0"
-                                             Foreground="{DynamicResource DsForeground}" HorizontalContentAlignment="Stretch">
+                                             Foreground="{DynamicResource DsForeground}" HorizontalContentAlignment="Stretch"
+                                             ScrollViewer.VerticalScrollBarVisibility="Hidden">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Background="{DynamicResource DsSurface}" CornerRadius="10"
@@ -211,61 +224,41 @@
                         </ScrollViewer>
                     </TabItem>
 
-                    <!-- Onglet : Bureaux virtuels -->
-                    <TabItem x:Name="VdTabItem" Header="Bureaux virtuels" Style="{StaticResource Ds.Tab.Modern}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
-                            <StackPanel Margin="0">
-                                <TextBlock Text="Lie vos profils DeskSphere aux bureaux virtuels Windows 11."
-                                           Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,22" />
-
-                                <WrapPanel Margin="0,0,0,16">
-                                    <Button Content="Rafraîchir" Click="RefreshVdMapping_Click"
-                                            Style="{StaticResource Ds.Button.Secondary}" Padding="12,8" />
-                                    <CheckBox x:Name="RenameVdCheck" IsChecked="True"
-                                              Style="{StaticResource Ds.Input.Check}"
-                                              Content="Renommer le bureau Windows lié au nom du profil"
-                                              VerticalAlignment="Center" Margin="16,0,0,0" />
-                                </WrapPanel>
-
-                                <TextBlock x:Name="VdMappingStatus" Style="{StaticResource Ds.Text.Body}"
-                                           Foreground="{DynamicResource DsMuted}" Margin="0,0,0,16" FontSize="11.5" />
-
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0">
-                                    <ScrollViewer MaxHeight="420">
-                                        <StackPanel x:Name="VdMappingPanel" />
-                                    </ScrollViewer>
-                                </Border>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </TabItem>
-
                     <!-- Onglet : Fonds d'écran -->
                     <TabItem Header="Fonds d'écran" Style="{StaticResource Ds.Tab.Modern}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" Padding="0,0,12,0">
                             <StackPanel Margin="0">
                                 <TextBlock Text="Fonds d'écran" Style="{StaticResource Ds.Text.Heading}" FontSize="20" Margin="0,0,0,14" />
                                 <TextBlock Text="Choisissez le fond d'écran affiché pour le profil sélectionné."
                                            Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,22" />
 
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16">
+                                <!-- Fond d'écran actuel du profil sélectionné -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
                                     <StackPanel>
-                                        <TextBlock Text="Fichier du fond d'écran" Style="{StaticResource Ds.Text.Label}" Margin="0,0,0,8" />
-                                        <DockPanel Margin="0,2,0,2">
-                                            <Button DockPanel.Dock="Right" Content="Parcourir…" Click="BrowseWallpaper_Click"
-                                                    Margin="10,0,0,0" Style="{StaticResource Ds.Button.Secondary}" Padding="10,6" />
-                                            <TextBox x:Name="WallpaperPathBox" Style="{StaticResource Ds.Input.Text}" />
-                                        </DockPanel>
-                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DsMuted}" Margin="0,6,0,14" FontSize="11.5"
-                                                   Text="Windows a un seul fond d'écran global : DeskSphere réapplique celui du profil à chaque bascule. Champ vide = fond d'origine réappliqué." />
+                                        <TextBlock Text="Fond d'écran actuel" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,12" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Image x:Name="CurrentWallpaperImage" Width="260" Height="147" Stretch="UniformToFill"
+                                                   Margin="0,0,20,0" VerticalAlignment="Top" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock x:Name="CurrentWallpaperName" Text="(aucun)" FontSize="13"
+                                                           Foreground="{DynamicResource DsForeground}" TextWrapping="Wrap" />
+                                                <TextBlock x:Name="CurrentWallpaperInfo" Text="" FontSize="11"
+                                                           Foreground="{DynamicResource DsMuted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="Fonds d'écran disponibles" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,4" />
-                                <TextBlock Text="Cliquez sur une miniature pour l'appliquer au profil sélectionné."
-                                           Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
-
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0">
-                                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420">
+                                <!-- Catalogue des miniatures en haut -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
+                                    <StackPanel>
+                                        <TextBlock Text="Fonds d'écran disponibles" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,8" />
+                                        <TextBlock Text="Cliquez sur une miniature pour l'appliquer immédiatement au profil sélectionné."
+                                                   Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
                                         <ItemsControl x:Name="WallpaperCatalog" Background="Transparent">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -277,57 +270,58 @@
                                                     <Button Click="WallpaperThumbnail_Click" Tag="{Binding FullPath}"
                                                             Style="{StaticResource Ds.Button.Ghost}"
                                                             Margin="0,0,10,10" Padding="0">
-                                                        <StackPanel Orientation="Vertical">
-                                                            <Image Source="{Binding ImagePath}" Width="200" Height="113" Stretch="UniformToFill" />
-                                                            <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center" Margin="0,4,0,0"
-                                                                   FontSize="10.5" Foreground="{DynamicResource DsForeground}" TextTrimming="CharacterEllipsis" />
-                                                        </StackPanel>
+                                                        <Grid>
+                                                            <StackPanel Orientation="Vertical">
+                                                                <Border Width="200" Height="113" Background="{DynamicResource DsPanel}">
+                                                                    <Image Source="{Binding Thumbnail}" Width="200" Height="113" Stretch="UniformToFill" />
+                                                                </Border>
+                                                                <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                                                           FontSize="10.5" Foreground="{DynamicResource DsForeground}" TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            <!-- Coche verte en haut à droite : miniature active sur le profil sélectionné -->
+                                                            <Border x:Name="ActiveBadge" Width="22" Height="22" CornerRadius="11"
+                                                                    Background="{DynamicResource DsSuccess}"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4,4,0,0"
+                                                                    Visibility="Collapsed">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <TextBlock Text="✓" Foreground="White" FontSize="12" FontWeight="Bold"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Border>
+                                                        </Grid>
                                                     </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                    </ScrollViewer>
+                                    </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="Profils et leurs fonds d'écran" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,16,0,4" />
-                                <TextBlock Text="Liste des profils avec leur fond d'écran associé."
-                                           Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
-
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0">
-                                    <ListBox x:Name="WallpaperProfilesList" Background="Transparent" BorderThickness="0"
-                                             Foreground="{DynamicResource DsForeground}" HorizontalContentAlignment="Stretch">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{StaticResource DsSurface}" CornerRadius="8"
-                                                        Padding="14,12" Margin="0,0,0,10"
-                                                        BorderBrush="{StaticResource DsBorder}" BorderThickness="1">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
-                                                                Foreground="{DynamicResource DsForeground}" TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock Text="{Binding Slug}" FontSize="10.5" Margin="0,3,0,0"
-                                                                Foreground="{DynamicResource DsMuted}" TextTrimming="CharacterEllipsis" />
-                                                        </StackPanel>
-                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
-                                                            Foreground="{DynamicResource DsMuted}" FontSize="11"
-                                                            Text="{Binding WallpaperPath, TargetNullValue='(aucun)', FallbackValue='(aucun)'}" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
+                                <!-- Sélection manuelle du chemin en dessous -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0" Padding="20">
+                                    <StackPanel>
+                                        <TextBlock Text="Fichier du fond d'écran" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,8" />
+                                        <TextBlock Text="Windows a un seul fond d'écran global : DeskSphere réapplique celui du profil à chaque bascule. Champ vide = fond d'origine réappliqué."
+                                                   Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
+                                        <DockPanel Margin="0,2,0,2">
+                                            <Button DockPanel.Dock="Right" Content="Parcourir…" Click="BrowseWallpaper_Click"
+                                                    Margin="10,0,0,0" Style="{StaticResource Ds.Button.Secondary}" Padding="10,6" />
+                                            <TextBox x:Name="WallpaperPathBox" Style="{StaticResource Ds.Input.Text}" />
+                                        </DockPanel>
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-
-                    <!-- Onglet : État -->
+<!-- Onglet : État -->
                     <TabItem Header="État" Style="{StaticResource Ds.Tab.Modern}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" Padding="0,0,12,0">
                             <StackPanel Margin="0">
                                 <TextBlock Text="Informations techniques et journal des opérations."
                                            Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,22" />
@@ -354,12 +348,12 @@
                                                    Margin="0,0,0,8" FontSize="11.5" FontWeight="Medium" />
                                         <ListBox x:Name="FeaturesList" Height="110" Background="Transparent"
                                                  BorderThickness="0" Foreground="{DynamicResource DsForeground}"
-                                                 Margin="0,0,0,14" />
+                                                 Margin="0,0,0,14" ScrollViewer.VerticalScrollBarVisibility="Hidden" />
 
                                         <TextBlock Text="Journal (aujourd'hui)" Foreground="{DynamicResource DsMuted}"
                                                    Margin="0,0,0,6" FontSize="11.5" FontWeight="Medium" />
                                         <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap"
-                                                 AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                                 AcceptsReturn="True" VerticalScrollBarVisibility="Hidden"
                                                  Background="{DynamicResource DsSurface}"
                                                  BorderBrush="{DynamicResource DsBorder}" BorderThickness="1"
                                                  Padding="12,10" Style="{StaticResource Ds.Input.Text}" />
@@ -371,7 +365,7 @@
 
                     <!-- Onglet : Paramètres -->
                     <TabItem Header="Paramètres" Style="{StaticResource Ds.Tab.Modern}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" Padding="0,0,12,0">
                             <StackPanel Margin="0">
                                 <TextBlock Text="Personnalisez l'apparence de DeskSphere."
                                            Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,22" />

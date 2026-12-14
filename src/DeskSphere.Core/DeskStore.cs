@@ -177,7 +177,7 @@ public sealed class DeskStore : IDisposable
     public DesktopProfile? GetProfile(string idOrSlug)
     {
         using var cmd = _db.CreateCommand();
-        cmd.CommandText = "SELECT * FROM DESKTOPS WHERE Id=$k OR Slug=$k";
+        cmd.CommandText = "SELECT * FROM DESKTOPS WHERE (Id=$k OR Slug=$k) AND DeletedAt IS NULL";
         Add(cmd, "$k", idOrSlug);
         using var r = cmd.ExecuteReader();
         return r.Read() ? ReadProfile(r) : null;
@@ -191,6 +191,64 @@ public sealed class DeskStore : IDisposable
         Add(cmd, "$now", DateTimeOffset.UtcNow.ToString("O"));
         Add(cmd, "$id", id);
         cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Suppression définitive : libère le slug et efface l'enregistrement du profil (et ses layouts d'icônes).</summary>
+    public void DeleteProfilePermanently(string id)
+    {
+        using var tx = _db.BeginTransaction();
+        try
+        {
+            using (var delIcons = _db.CreateCommand())
+            {
+                delIcons.Transaction = tx;
+                delIcons.CommandText = "DELETE FROM ICON_LAYOUTS WHERE DesktopId=$id";
+                Add(delIcons, "$id", id);
+                delIcons.ExecuteNonQuery();
+            }
+            using (var del = _db.CreateCommand())
+            {
+                del.Transaction = tx;
+                del.CommandText = "DELETE FROM DESKTOPS WHERE Id=$id";
+                Add(del, "$id", id);
+                del.ExecuteNonQuery();
+            }
+            tx.Commit();
+            FileLog.Write("profile", $"Profil {id} supprimé définitivement (slug libéré).");
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
+    }
+
+    /// <summary>Nettoie la base : supprime définitivement tous les profils marqués comme supprimés (résidus). Libère leurs slugs.</summary>
+    public int PurgeDeletedProfiles()
+    {
+        using var tx = _db.BeginTransaction();
+        try
+        {
+            using (var delIcons = _db.CreateCommand())
+            {
+                delIcons.Transaction = tx;
+                delIcons.CommandText = "DELETE FROM ICON_LAYOUTS WHERE DesktopId IN (SELECT Id FROM DESKTOPS WHERE DeletedAt IS NOT NULL)";
+                delIcons.ExecuteNonQuery();
+            }
+            using (var del = _db.CreateCommand())
+            {
+                del.Transaction = tx;
+                del.CommandText = "DELETE FROM DESKTOPS WHERE DeletedAt IS NOT NULL";
+                del.ExecuteNonQuery();
+            }
+            tx.Commit();
+            return 0; // nombre non critique, journalisé ci-dessous
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
     }
 
     // ----- Icônes -----

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -61,6 +62,28 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Gère le scroll de la souris dans l'onglet Icônes : route les événements
+        // molette du ListBox vers le ScrollViewer parent, afin que le scroll fonctionne
+        // partout dans l'onglet, pas seulement au bord des cartes.
+        if (IconCatalogList != null)
+        {
+            IconCatalogList.PreviewMouseWheel += (s, e) =>
+            {
+                if (IconsScrollViewer == null) return;
+                e.Handled = true;
+                // e.Delta vaut ±120 par cran de molette ; on scrolle d'autant de lignes
+                // que le paramètre système (typiquement 3 lignes/cran), comme le scroll natif.
+                int notches = e.Delta / 120;
+                if (notches == 0) notches = e.Delta > 0 ? 1 : -1;
+                int steps = Math.Abs(notches) * Math.Max(1, System.Windows.SystemParameters.WheelScrollLines);
+                for (int i = 0; i < steps; i++)
+                {
+                    if (notches > 0) IconsScrollViewer.LineUp();
+                    else IconsScrollViewer.LineDown();
+                }
+            };
+        }
 
         // Colore la barre de titre avec l'accent actuel
         ApplyWindowCaptionColor();
@@ -198,6 +221,8 @@ public partial class MainWindow : Window
             ProfileNameBox.Text = ""; ProfileSlugBox.Text = "";
             WallpaperPathBox.Text = ""; DesktopFolderBox.Text = "";
             VirtualDesktopInfo.Text = "";
+            RefreshWallpaperBadge();
+            RefreshVirtualDesktopMapping();
             return;
         }
         ProfileNameBox.Text = _selected.Name;
@@ -207,6 +232,8 @@ public partial class MainWindow : Window
         _loadedVdGuid = _selected?.VirtualDesktopGuid;
         RefreshVirtualDesktopInfo();
         LoadIconCatalog();
+        RefreshWallpaperBadge();
+        RefreshVirtualDesktopMapping();
     }
 
     private void SwitchProfileFromList_Click(object sender, RoutedEventArgs e)
@@ -220,12 +247,11 @@ public partial class MainWindow : Window
     {
         if (sender is not Button button || button.Tag is not DesktopProfile profile) return;
         if (_store.ListProfiles().Count <= 1) return;
-        _store.SoftDeleteProfile(profile.Id);
-        _store.Audit("profile.deleted", JsonSerializer.Serialize(new { profile.Id, profile.Slug }));
+        PurgeProfile(profile);
         _selected = null;
         RefreshProfiles();
         ProfilesList.SelectedIndex = ProfilesList.Items.Count > 0 ? 0 : -1;
-        SetStatus($"Profil supprimé (soft-delete : récupérable en base).");
+        SetStatus($"Profil « {profile.Name} » supprimé définitivement (slug et dossier libérés).");
     }
 
     private void RefreshVirtualDesktopInfo()
@@ -241,6 +267,9 @@ public partial class MainWindow : Window
 
     private void NewProfile_Click(object sender, RoutedEventArgs e)
     {
+        // Nettoie les résidus de profils supprimés précédemment (libère leurs slugs).
+        _store.PurgeDeletedProfiles();
+
         string baseName = "Nouveau bureau";
         string slug = DeskPaths.Slugify(baseName);
         string candidate = slug;
@@ -253,25 +282,51 @@ public partial class MainWindow : Window
             Name = n == 2 && candidate == slug ? baseName : $"{baseName} {n - 1}",
             Slug = candidate,
             DesktopFolderPath = DeskPaths.DesktopFolderForSlug(candidate),
-            SortOrder = _store.ListProfiles(includeDeleted: true).Count,
+            SortOrder = _store.ListProfiles().Count,
         };
         Directory.CreateDirectory(profile.DesktopFolderPath);
         _store.UpsertProfile(profile);
         _store.Audit("profile.created", JsonSerializer.Serialize(new { profile.Id, profile.Slug }));
         RefreshProfiles();
         SelectProfileBySlug(candidate);
-        SetStatus($"Profil « {profile.Name} » créé. Renommez-le puis Enregistrer.");
+        SetStatus($"Profil « {profile.Name} » créé.");
     }
 
     private void DeleteProfile_Click(object sender, RoutedEventArgs e)
     {
         if (_selected is null) { SetStatus("Sélectionnez un profil à supprimer."); return; }
-        _store.SoftDeleteProfile(_selected.Id);
-        _store.Audit("profile.deleted", JsonSerializer.Serialize(new { _selected.Id, _selected.Slug }));
+        string name = _selected.Name;
+        PurgeProfile(_selected);
         _selected = null;
         RefreshProfiles();
         ProfilesList.SelectedIndex = ProfilesList.Items.Count > 0 ? 0 : -1;
-        SetStatus("Profil supprimé (soft-delete : récupérable en base).");
+        SetStatus($"Profil « {name} » supprimé définitivement (slug et dossier libérés).");
+    }
+
+    /// <summary>Supprime définitivement un profil : libère le slug, supprime le dossier de données physique et efface l'enregistrement en base.</summary>
+    private void PurgeProfile(DesktopProfile profile)
+    {
+        string? slug = profile.Slug;
+        string? folder = profile.DesktopFolderPath;
+
+        // Suppression définitive en base (supprime le profil + ses layouts d'icônes, libère le slug).
+        _store.DeleteProfilePermanently(profile.Id);
+        _store.Audit("profile.purged", JsonSerializer.Serialize(new { profile.Id, slug }));
+
+        // Suppression du dossier de données physique s'il existe.
+        if (!string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder))
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+                FileLog.Write("profile", $"Dossier de données supprimé : {folder}");
+            }
+            catch (Exception ex)
+            {
+                FileLog.Write("profile", $"Échec suppression dossier {folder} : {ex.Message}");
+                SetStatus($"Profil supprimé, mais le dossier de données n'a pas pu être supprimé : {ex.Message}");
+            }
+        }
     }
 
     /// <summary>Aperçu en direct du slug dérivé du nom (le slug suit le nom : même nom → même slug).</summary>
@@ -804,164 +859,131 @@ public partial class MainWindow : Window
 
     private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (VdTabItem.IsSelected) RefreshVirtualDesktopMapping();
+        RefreshVirtualDesktopMapping();
         if (IconsTabItem?.IsSelected == true) LoadIconCatalog();
     }
 
-    private void RefreshVdMapping_Click(object sender, RoutedEventArgs e) => RefreshVirtualDesktopMapping();
-
     /// <summary>
-    /// Reconstruit la table de correspondance : bureaux Windows réels en haut (avec
-    /// leur profil lié), puis un sélecteur par profil DeskSphere. La sélection est
-    /// appliquée immédiatement (lien en base), un bureau ne peut être lié qu'à un profil.
+    /// Affiche la correspondance bureaux virtuels <-> profil, centrée sur le profil
+    /// sélectionné dans la sidebar. Si aucun profil n'est sélectionné, le panneau est vidé.
     /// </summary>
     private void RefreshVirtualDesktopMapping()
     {
+        // Le panneau n'existe que dans l'onglet Profil (carte Bureaux virtuels).
+        if (VdMappingPanel is null) return;
+
+        VdMappingPanel.Children.Clear();
+
+        if (_selected is null)
+        {
+            VdMappingPanel.Children.Add(new TextBlock
+            {
+                Text = "Aucun profil sélectionné dans la sidebar.",
+                Foreground = (Brush)this.FindResource("DsMuted"),
+                Margin = new Thickness(0, 0, 0, 6),
+            });
+            return;
+        }
+
         _reloadingVdMapping = true;
         try
         {
-            VdMappingPanel.Children.Clear();
-            _virtualDesktops.ResetProbe(); // insistance explicite : re-sonder l'adaptateur interne
+            _virtualDesktops.ResetProbe();
             var status = _virtualDesktops.GetStatus();
             var ids = _virtualDesktops.EnumerateDesktopIds();
             _virtualDesktops.TryGetCurrentDesktopId(out Guid currentId);
-            var profiles = _store.ListProfiles();
 
             var names = new Dictionary<Guid, string?>();
             foreach (var id in ids)
                 names[id] = _virtualDesktops.TryGetDesktopName(id, out string? n) ? n : null;
 
-            VdMappingStatus.Text =
-                $"Build {_virtualDesktops.Build} · bureaux virtuels internes : {status.State}. " +
-                $"{ids.Count} bureau(x) Windows détecté(s).";
+            // Ressources du thème (lisibles en mode sombre comme en mode clair)
+            Brush fg = (Brush)this.FindResource("DsForeground");
+            Brush muted = (Brush)this.FindResource("DsMuted");
+            Style cardStyle = (Style)this.FindResource("Ds.Card");
+            Style bodyStyle = (Style)this.FindResource("Ds.Text.Body");
+            Style labelStyle = (Style)this.FindResource("Ds.Text.Label");
+            Style headingStyle = (Style)this.FindResource("Ds.Text.Heading");
+            Style comboStyle = (Style)this.FindResource("Ds.Input.Combo");
+            Style btnStyle = (Style)this.FindResource("Ds.Button.Secondary");
 
-            VdMappingPanel.Children.Add(new TextBlock
+            // ================= Carte : bureau virtuel lié au profil =================
+            var currentCard = new Border { Style = cardStyle, Margin = new Thickness(0, 0, 0, 12) };
+            var currentStack = new StackPanel();
+            currentStack.Children.Add(new TextBlock
             {
-                Text = "Bureaux virtuels Windows 11",
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 6),
+                Text = $"Bureau virtuel — profil « {_selected.Name} »",
+                Style = headingStyle,
+                Margin = new Thickness(0, 0, 0, 8),
             });
-            if (ids.Count == 0)
+
+            Guid? linkedId = _selected.VirtualDesktopGuid;
+            bool isLinked = linkedId is not null && ids.Contains(linkedId.Value);
+
+            if (!isLinked)
             {
-                VdMappingPanel.Children.Add(new TextBlock
+                currentStack.Children.Add(new TextBlock
                 {
-                    Text = status.State == FeatureState.Unsupported
-                        ? "Aucun bureau énumérable sur ce build (API interne indisponible) : la liaison manuelle nécessite l'adaptateur interne."
-                        : "Aucun bureau virtuel Windows pour le moment.",
-                    Foreground = System.Windows.Media.Brushes.Gray,
+                    Text = "Aucun bureau virtuel lié à ce profil.",
+                    Foreground = muted,
+                    Style = bodyStyle,
+                    Margin = new Thickness(0, 0, 0, 4),
                 });
             }
-            for (int i = 0; i < ids.Count; i++)
+            else
             {
-                var linked = profiles.Where(p => p.VirtualDesktopGuid == ids[i]).Select(p => p.Name).ToList();
-                string label = names[ids[i]] is { Length: > 0 } nm ? $"« {nm} »" : "(sans nom)";
-                string current = ids[i] == currentId ? " — actuel" : "";
-                string link = linked.Count > 0 ? $" → profil : {string.Join(", ", linked)}" : " → aucun profil";
-                VdMappingPanel.Children.Add(new TextBlock
+                Guid id = linkedId.GetValueOrDefault();
+                string nm = names.TryGetValue(id, out string? n) && n is { Length: > 0 } ? n : "(sans nom)";
+                string current = id == currentId ? " — actuel" : "";
+                currentStack.Children.Add(new TextBlock
                 {
-                    Text = $"Bureau {i + 1} — {label}{current}{link}   ({ids[i].ToString()[..8]}…)",
-                    Margin = new Thickness(0, 1, 0, 1),
+                    Text = $"« {nm} »{current}",
+                    Foreground = fg,
+                    Style = bodyStyle,
+                    Margin = new Thickness(0, 0, 0, 2),
                 });
-            }
-
-            VdMappingPanel.Children.Add(new TextBlock
-            {
-                Text = "Correspondance par profil",
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 14, 0, 6),
-            });
-            if (profiles.Count == 0)
-            {
-                VdMappingPanel.Children.Add(new TextBlock { Text = "Aucun profil : créez-en un dans l'onglet Profil." });
-                return;
-            }
-
-            foreach (var profile in profiles)
-            {
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-                var label = new TextBlock
+                currentStack.Children.Add(new TextBlock
                 {
-                    Text = profile.Name,
-                    Width = 170,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                var combo = new ComboBox
-                {
-                    Width = 380,
-                    Margin = new Thickness(0, 0, 6, 0),
-                    Tag = profile.Id,
-                };
-                combo.Items.Add(new ComboBoxItem { Content = "(aucun lien)", Tag = null });
-                for (int i = 0; i < ids.Count; i++)
-                {
-                    string nm = names[ids[i]] is { Length: > 0 } s ? s : "(sans nom)";
-                    var item = new ComboBoxItem
-                    {
-                        Content = $"Bureau {i + 1} — « {nm} »",
-                        Tag = ids[i],
-                    };
-                    combo.Items.Add(item);
-                    if (profile.VirtualDesktopGuid == ids[i])
-                        combo.SelectedItem = item;
-                }
-                if (combo.SelectedItem is null)
-                    combo.SelectedIndex = 0;
-                combo.SelectionChanged += VdMappingCombo_SelectionChanged;
-
-                var createButton = new Button
-                {
-                    Content = "Créer un bureau + lier",
-                    Tag = profile.Id,
+                    Text = id.ToString()[..8] + "…",
+                    Foreground = muted,
+                    Style = labelStyle,
                     Margin = new Thickness(0, 0, 0, 0),
-                };
-                createButton.Click += CreateVdForProfile_Click;
-
-                row.Children.Add(label);
-                row.Children.Add(createButton);
-                row.Children.Add(combo);
-                VdMappingPanel.Children.Add(row);
+                });
             }
+            currentCard.Child = currentStack;
+            VdMappingPanel.Children.Add(currentCard);
+
+            // ================= Carte : choisir / créer le bureau virtuel =================
+            var selectCard = new Border { Style = cardStyle };
+            var selectStack = new StackPanel();
+            selectStack.Children.Add(new TextBlock
+            {
+                Text = "Créer un bureau virtuel lié",
+                Style = headingStyle,
+                Margin = new Thickness(0, 0, 0, 10),
+            });
+
+            var createButton = new Button
+            {
+                Content = $"Créer un bureau virtuel lié à « {_selected.Name} »",
+                Tag = _selected.Id,
+                Margin = new Thickness(0, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(16, 8, 16, 8),
+            };
+            try { createButton.Style = (Style)this.FindResource("Ds.Button.Primary"); } catch { }
+            createButton.Click += CreateVdForProfile_Click;
+
+            selectStack.Children.Add(createButton);
+            selectCard.Child = selectStack;
+            VdMappingPanel.Children.Add(selectCard);
         }
         finally { _reloadingVdMapping = false; }
     }
 
     private void VdMappingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_reloadingVdMapping) return;
-        if (sender is not ComboBox combo || combo.Tag is not string profileId) return;
-        var profile = _store.GetProfile(profileId);
-        if (profile is null) return;
-
-        Guid? selected = (combo.SelectedItem as ComboBoxItem)?.Tag as Guid?;
-
-        if (selected is null)
-        {
-            profile.VirtualDesktopGuid = null;
-            _store.UpsertProfile(profile);
-            _store.Audit("virtualdesktop.unlinked", JsonSerializer.Serialize(new { profile.Id }));
-            SyncSelectedVdGuid(profile);
-            SetStatus($"« {profile.Name} » n'est plus lié à aucun bureau virtuel Windows.");
-            RefreshVirtualDesktopMapping();
-            return;
-        }
-
-        var conflict = _store.ListProfiles()
-            .FirstOrDefault(p => p.Id != profile.Id && p.VirtualDesktopGuid == selected);
-        if (conflict is not null)
-        {
-            SetStatus($"Ce bureau virtuel est déjà lié à « {conflict.Name} » : un bureau ne peut correspondre qu'à un seul profil.");
-            RefreshVirtualDesktopMapping(); // restaure la sélection précédente
-            return;
-        }
-
-        profile.VirtualDesktopGuid = selected;
-        _store.UpsertProfile(profile);
-        bool renamed = RenameVdCheck.IsChecked == true && _virtualDesktops.TrySetDesktopName(selected.Value, profile.Name);
-        _store.Audit("virtualdesktop.linked.manual", JsonSerializer.Serialize(new { profile.Id, vd = selected, renamed }));
-        SyncSelectedVdGuid(profile);
-        SetStatus($"« {profile.Name} » lié au bureau virtuel Windows {selected.Value.ToString()[..8]}…" +
-                  (renamed ? $" (renommé « {profile.Name} »)" : "") + ".");
-        RefreshVirtualDesktopMapping();
+        // Le dropdown a été supprimé : méthode conservée pour la compilation, non appelée.
     }
 
     /// <summary>Resynchronise l'objet sélectionné (onglet Profil) après un changement de lien VD externe à lui.</summary>
@@ -993,7 +1015,7 @@ public partial class MainWindow : Window
 
         profile.VirtualDesktopGuid = created;
         _store.UpsertProfile(profile);
-        bool renamed = RenameVdCheck.IsChecked == true && _virtualDesktops.TrySetDesktopName(created, profile.Name);
+        bool renamed = _virtualDesktops.TrySetDesktopName(created, profile.Name);
         _store.Audit("virtualdesktop.created.manual", JsonSerializer.Serialize(new { profile.Id, vd = created, renamed }));
         SyncSelectedVdGuid(profile);
         SetStatus($"Bureau virtuel créé et lié à « {profile.Name} »{(renamed ? $" (nommé « {profile.Name} »)" : "")}.");
@@ -1832,16 +1854,30 @@ public partial class MainWindow : Window
             foreach (var file in files)
             {
                 var name = Path.GetFileNameWithoutExtension(file);
-                var uri = new Uri(file);
                 AvailableWallpapers.Add(new WallpaperItem
                 {
                     DisplayName = name,
-                    ImagePath = uri,
                     FullPath = file
                 });
             }
 
             FileLog.Write("wallpapers", $"{AvailableWallpapers.Count} fond(s) d'écran chargé(s) depuis {wallpaperDir}");
+
+            // Précharge les miniatures en arrière-plan : décodage à taille réduite
+            // (cache WallpaperThumbs), assignées progressivement au fur et à mesure.
+            // L'onglet s'ouvre alors immédiatement au lieu d'attendre le décodage
+            // pleine résolution de toutes les images sur le thread UI.
+            var snapshot = AvailableWallpapers.ToList();
+            _ = Task.Run(async () =>
+            {
+                foreach (var item in snapshot)
+                {
+                    var thumb = WallpaperThumbs.GetOrCreate(item.FullPath, 400);
+                    if (thumb == null) continue;
+                    await Dispatcher.InvokeAsync(
+                        () => item.Thumbnail = thumb, DispatcherPriority.Background);
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -1854,15 +1890,118 @@ public partial class MainWindow : Window
         if (sender is not Button button) return;
         var path = button.Tag?.ToString();
         if (string.IsNullOrWhiteSpace(path)) return;
+
+        // Applique immédiatement le fond d'écran au profil sélectionné (pas besoin de cliquer sur "Sauvegarder").
         WallpaperPathBox.Text = path;
-        SetStatus($"Fond d'écran sélectionné : {Path.GetFileName(path)}");
-        FileLog.Write("wallpapers", $"Sélection : {path}");
+        if (_selected is not null)
+        {
+            _selected.WallpaperPath = path;
+            try { _store.UpsertProfile(_selected); }
+            catch (Exception ex)
+            {
+                FileLog.Write("wallpapers", $"Échec persistance fond d'écran pour « {_selected.Name} » : {ex.Message}");
+                SetStatus($"Échec d'application du fond d'écran : {ex.Message}");
+                return;
+            }
+            _store.Audit("wallpaper.applied", JsonSerializer.Serialize(new { _selected.Id, _selected.Slug, path }));
+            try { WallpaperService.SetForAllMonitors(path); }
+            catch (Exception ex)
+            {
+                FileLog.Write("wallpapers", $"Échec application fond d'écran « {path} » : {ex.Message}");
+                SetStatus($"Fond enregistré mais application sur le bureau échouée : {ex.Message}");
+                return;
+            }
+            SetStatus($"Fond d'écran appliqué au profil « {_selected.Name} » : {Path.GetFileName(path)}");
+        }
+        else
+        {
+            SetStatus($"Fond d'écran sélectionné : {Path.GetFileName(path)} (aucun profil sélectionné)");
+        }
+        FileLog.Write("wallpapers", $"Appliqué : {path}");
+
+        // Met à jour la coche verte sur la miniature active
+        RefreshWallpaperBadge();
+    }
+
+    /// <summary>Met à jour la coche verte sur la miniature correspondant au fond d'écran actif du profil sélectionné.</summary>
+    private void RefreshWallpaperBadge()
+    {
+        string? active = _selected?.WallpaperPath;
+        foreach (var w in AvailableWallpapers)
+        {
+            w.IsSelected = !string.IsNullOrWhiteSpace(active)
+                && string.Equals(w.FullPath, active, StringComparison.OrdinalIgnoreCase);
+        }
+        UpdateCurrentWallpaperCard();
+    }
+
+    /// <summary>Remplit la card "Fond d'écran actuel" avec l'aperçu du profil sélectionné.</summary>
+    private void UpdateCurrentWallpaperCard()
+    {
+        if (_selected is null)
+        {
+            CurrentWallpaperImage.Source = null;
+            CurrentWallpaperName.Text = "(aucun profil)";
+            CurrentWallpaperInfo.Text = "";
+            return;
+        }
+
+        string? path = _selected.WallpaperPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            CurrentWallpaperImage.Source = null;
+            CurrentWallpaperName.Text = "(aucun fond d'écran)";
+            CurrentWallpaperInfo.Text = "Aucun fond d'écran défini pour ce profil.";
+            return;
+        }
+
+        try
+        {
+            // Aperçu 260×147 DIP : miniature décodée à 520 px (cache WallpaperThumbs)
+            // au lieu du JPEG plein format.
+            var bmp = WallpaperThumbs.GetOrCreate(path, 520);
+            if (bmp == null) throw new InvalidDataException("Décodage impossible");
+            CurrentWallpaperImage.Source = bmp;
+            CurrentWallpaperName.Text = Path.GetFileName(path);
+            CurrentWallpaperInfo.Text = path;
+        }
+        catch
+        {
+            CurrentWallpaperImage.Source = null;
+            CurrentWallpaperName.Text = "(erreur)";
+            CurrentWallpaperInfo.Text = "Impossible d'afficher l'aperçu.";
+        }
     }
 }
 
-public class WallpaperItem
+public class WallpaperItem : INotifyPropertyChanged
 {
+    private bool _isSelected;
+    private System.Windows.Media.Imaging.BitmapSource? _thumbnail;
     public string DisplayName { get; set; } = "";
-    public Uri ImagePath { get; set; } = null!;
     public string FullPath { get; set; } = "";
+    /// <summary>Miniature décodée à taille réduite (cache <see cref="WallpaperThumbs"/>),
+    /// assignée en arrière-plan après le chargement pour ne pas bloquer l'ouverture de l'onglet.</summary>
+    public System.Windows.Media.Imaging.BitmapSource? Thumbnail
+    {
+        get => _thumbnail;
+        set
+        {
+            if (_thumbnail == value) return;
+            _thumbnail = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail)));
+        }
+    }
+    /// <summary>Vrai quand ce fond d'écran est celui actuellement appliqué au profil sélectionné (affiche la coche verte).</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
 }

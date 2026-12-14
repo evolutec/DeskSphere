@@ -459,11 +459,15 @@
                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccentHover}" />
                                 <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccentHover}" />
                             </MultiTrigger>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsSelected" Value="False" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource DsSurface}" />
                                 <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsBorderHover}" />
                                 <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
-                            </Trigger>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -481,6 +485,11 @@
             <Setter Property="WindowStyle" Value="SingleBorderWindow" />
             <Setter Property="BorderBrush" Value="{DynamicResource DsBorder}" />
             <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <!-- Cache toutes les barres de défilement (scroll reste fonctionnel à la molette) -->
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Visibility" Value="Collapsed" />
         </Style>
     </Application.Resources>
 </Application>
