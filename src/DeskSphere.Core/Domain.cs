@@ -28,53 +28,8 @@ public sealed record IconLayoutItem(
     int PosX,
     int PosY);
 
-public enum TriggerType
-{
-    DesktopSwitch,
-    Schedule,
-    ProcessStart,
-    ProcessStop,
-    UserLogon,
-}
-
-public enum ActionType
-{
-    StartProcess,
-    KillProcess,
-    PowerShellFile,
-    Webhook,
-    SetWallpaper,
-    SwitchDesktop,
-    Notify,
-}
-
-/// <summary>
-/// Règle d'automatisation. ParamsJson est typé par ActionType :
-/// start-process {"fileName": "...", "arguments": "..."}
-/// powershell-file {"filePath": "..."} (hash approuvé requis, voir AutomationValidator)
-/// webhook {"url": "https://...", "bodyJson": "...", "allowPrivateHost": false}
-/// set-wallpaper {"path": "..."} ; notify {"title": "...", "message": "..."}
-/// </summary>
-public sealed class AutomationRule
-{
-    public int Id { get; set; }
-    public string? DesktopId { get; set; }
-    public TriggerType TriggerType { get; set; }
-    public ActionType ActionType { get; set; }
-    public string ParamsJson { get; set; } = "{}";
-    public bool Enabled { get; set; } = true;
-    public int TimeoutSeconds { get; set; } = 30;
-}
-
-public sealed class ScheduleEntry
-{
-    public int Id { get; set; }
-    public string? DesktopId { get; set; }
-    /// <summary>"HH:mm" au MVP (pas de cron tant que le moteur pur n'est pas testé contre DST).</summary>
-    public string TimeOfDay { get; set; } = "08:00";
-    public bool RunOnMissedTrigger { get; set; }
-    public DateTimeOffset? LastFiredAt { get; set; }
-}
+// TriggerType, ActionType, AutomationRule et ScheduleEntry vivent dans DeskSphere.Automation
+// (projet DeskSphere.Automation.Abstractions, contrat public d'automatisation).
 
 public enum FeatureState
 {

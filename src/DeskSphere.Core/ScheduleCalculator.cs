@@ -1,3 +1,5 @@
+using DeskSphere.Automation;
+
 namespace DeskSphere.Core;
 
 /// <summary>

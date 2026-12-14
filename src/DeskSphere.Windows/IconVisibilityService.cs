@@ -4,6 +4,19 @@ namespace DeskSphere.Windows;
 
 public sealed record IconSyncResult(int StagedShown, int StagedHidden, int Unavailable, string Detail);
 
+/// <summary>Origine de l'ajout d'un élément à un profil via « Envoyer vers » (voir AddItemToProfile).</summary>
+public enum AddToProfileOutcome
+{
+    /// <summary>L'élément était déjà un élément du Bureau (dossier affiché, stash, dossiers de profils) : seule la visibilité du profil cible a été activée.</summary>
+    KnownDesktopItem,
+    /// <summary>L'élément venait d'ailleurs : il a été COPIÉ sur le Bureau (profil actif) ou dans le stash du profil cible (sinon).</summary>
+    CopiedIntoDesktop,
+    /// <summary>L'élément est sur le Bureau public : visible dans tous les profils, rien à faire.</summary>
+    PublicDesktopItem,
+}
+
+public sealed record AddToProfileResult(AddToProfileOutcome Outcome, string ItemKey, string Message);
+
 /// <summary>
 /// Visibilité des icônes par profil par staging de fichiers (plan v2, phase icônes).
 ///
@@ -233,6 +246,109 @@ public sealed class IconVisibilityService
             $"affichées restaurées: {shown}, cachées rangées: {hidden}, indisponibles: {unavailable}");
         FileLog.Write("icons", $"Reconcile {profile.Slug} -> {targetFolder} : {result.Detail}");
         return result;
+    }
+
+    /// <summary>
+    /// « Envoyer vers → DeskSphere – Ajouter au profil N » (menu contextuel Explorer) :
+    /// rend <paramref name="sourcePath"/> visible dans <paramref name="target"/> uniquement.
+    /// - Élément déjà connu du Bureau (dossier affiché, dossier d'origine, Desktops\{slug},
+    ///   stashs) : activation de sa visibilité pour le profil cible (aucun déplacement ;
+    ///   si la cible est le profil actif, l'appelant réconcilie via SetActiveIconVisibility).
+    /// - Élément externe (ex. raccourci dans Téléchargements) : COPIÉ (jamais déplacé) dans le
+    ///   dossier affiché si la cible est active, sinon dans le stash de la cible — ainsi il
+    ///   reste caché sur le bureau courant et sera restauré par le planner à la bascule.
+    ///   Catalogue + visibilités explicites sont posés AVANT tout nouveau scan (le scan
+    ///   scoperait sinon la nouveauté au profil actif).
+    /// - Bureau public : déjà visible partout, rien n'est déplacé.
+    /// </summary>
+    public AddToProfileResult AddItemToProfile(DeskStore store, DesktopProfile target, string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath))
+            throw new InvalidOperationException("Aucun élément à ajouter au profil.");
+
+        string fullSource;
+        try { fullSource = Path.GetFullPath(sourcePath.Trim().Trim('"')); }
+        catch (Exception ex) { throw new InvalidOperationException($"Chemin invalide : {sourcePath} ({ex.Message})"); }
+
+        if (!File.Exists(fullSource) && !Directory.Exists(fullSource))
+            throw new InvalidOperationException($"Élément introuvable : {fullSource}");
+
+        string fileName = Path.GetFileName(fullSource.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (string.IsNullOrEmpty(fileName) || string.Equals(fileName, "desktop.ini", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"Cet élément ne peut pas être ajouté à un profil : {fileName}");
+
+        string? sourceDir = Path.GetDirectoryName(fullSource);
+        string NormalizeDir(string dir) => Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        bool IsInDir(string? dir) =>
+            !string.IsNullOrWhiteSpace(dir) && sourceDir is not null &&
+            string.Equals(NormalizeDir(sourceDir), NormalizeDir(dir), StringComparison.OrdinalIgnoreCase);
+
+        // Bureau public : partagé entre tous les utilisateurs, toujours affiché, jamais déplacé.
+        if (IsInDir(_publicDesktopDir))
+        {
+            string publicKey = IconVisibilityPlanner.KeyFor(DesktopItemKind.Public, fileName);
+            store.UpsertCatalogItems(new[] { new DesktopCatalogItem(publicKey, fileName, DesktopItemKind.Public) });
+            return new AddToProfileResult(AddToProfileOutcome.PublicDesktopItem, publicKey,
+                $"« {fileName} » est sur le Bureau public : il est visible dans tous les profils.");
+        }
+
+        string? displayed = _getDesktopFolder();
+        string? original = store.GetMeta("desktopFolder.beforeFirstSwitch");
+        var knownDirs = new List<string?> { displayed, original };
+        foreach (var profile in store.ListProfiles(includeDeleted: true))
+        {
+            knownDirs.Add(string.IsNullOrWhiteSpace(profile.DesktopFolderPath)
+                ? DeskPaths.DesktopFolderForSlug(profile.Slug)
+                : profile.DesktopFolderPath);
+            knownDirs.Add(StashDirForSlug(profile.Slug));
+        }
+
+        string itemKey = IconVisibilityPlanner.KeyFor(DesktopItemKind.User, fileName);
+        string? activeId = store.GetMeta("activeProfileId");
+        var activeProfile = activeId is null ? null : store.GetProfile(activeId);
+        bool targetIsActive = activeProfile is not null && activeProfile.Id == target.Id;
+
+        if (knownDirs.Any(IsInDir))
+        {
+            // Élément du Bureau déjà là : cataloguer (scope provisoire au profil actif si
+            // nouveauté) puis activer chez la cible. Aucun fichier n'est déplacé ici :
+            // le planner le rangera/restaurera au prochain staging du profil concerné.
+            ScanCatalog(store, activeId);
+            store.SetIconVisibility(target.Id, itemKey, true);
+            FileLog.Write("icons", $"Ajout SendTo '{fileName}' (élément du Bureau) au profil {target.Slug}");
+            return new AddToProfileResult(AddToProfileOutcome.KnownDesktopItem, itemKey,
+                targetIsActive
+                    ? $"« {fileName} » ajouté au profil « {target.Name} » : visible sur le bureau."
+                    : $"« {fileName} » ajouté au profil « {target.Name} » : visible au prochain basculement vers ce profil.");
+        }
+
+        // Élément externe : copie (jamais de déplacement de l'original de l'utilisateur).
+        string destDir = targetIsActive
+            ? (displayed ?? original ?? target.DesktopFolderPath ?? DeskPaths.DesktopFolderForSlug(target.Slug))
+            : StashDirForSlug(target.Slug);
+        Directory.CreateDirectory(destDir);
+        string destPath = Path.Combine(destDir, fileName);
+        if (File.Exists(destPath) || Directory.Exists(destPath))
+            throw new InvalidOperationException(
+                $"Un élément nommé « {fileName} » existe déjà à destination ({destDir}). Renommez l'élément source ou supprimez l'existant, puis réessayez.");
+
+        if (Directory.Exists(fullSource)) CopyDirectory(fullSource, destPath);
+        else File.Copy(fullSource, destPath, overwrite: false);
+
+        // Poser catalogue + visibilités explicites tout de suite : le prochain scan retrouvera
+        // l'élément déjà catalogué et ne le scopera pas au profil actif par erreur.
+        store.UpsertCatalogItems(new[] { new DesktopCatalogItem(itemKey, fileName, DesktopItemKind.User) });
+        foreach (var profile in store.ListProfiles())
+            store.SetIconVisibility(profile.Id, itemKey, profile.Id == target.Id);
+
+        if (targetIsActive && displayed is not null)
+            new DesktopFolderService().RefreshDesktopView(displayed);
+
+        FileLog.Write("icons", $"Ajout SendTo '{fileName}' (copie depuis {fullSource}) au profil {target.Slug} -> {destPath}");
+        return new AddToProfileResult(AddToProfileOutcome.CopiedIntoDesktop, itemKey,
+            targetIsActive
+                ? $"« {fileName} » ajouté au profil « {target.Name} » : visible sur le bureau."
+                : $"« {fileName} » ajouté au profil « {target.Name} » : visible au prochain basculement vers ce profil.");
     }
 
     /// <summary>

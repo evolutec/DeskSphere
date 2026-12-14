@@ -27,6 +27,52 @@ DeskSphere ne redirige pas le dossier Bureau (Windows ignore les changements de 
 3. Liez chaque profil à un bureau virtuel Windows (ou laissez le lien automatique par position).
 4. Organisez vos icônes une fois — DeskSphere s'en souvient.
 
+## Options de lancement
+
+Lancement normal : DeskSphere démarre dans la zone de notification, restaure le dernier profil actif et se relance automatiquement à chaque ouverture de session (autorun utilisateur, sans droits administrateur). Une seule instance tourne par session.
+
+Seule option de ligne de commande réelle — utilisée par les raccourcis « Envoyer vers » créés dans l'onglet Paramètres :
+
+| Option | Description | Exemple |
+|---|---|---|
+| `--add-to-profile "<id profil>" "%1"` | Ajoute l'élément visé (raccourci ou fichier) au profil donné, sans ouvrir de fenêtre. Si DeskSphere tourne déjà, la demande lui est transmise directement. La forme `--add-to-profile=<id>` est également acceptée. | `DeskSphere.App.exe --add-to-profile "…" "C:\…\raccourci.lnk"` |
+
+## Prérequis
+
+- **Windows 11** requis. Selon le build, certaines fonctions se dégradent proprement :
+  - build 22621 et supérieur (incl. 24H2/25H2) : création, bascule et renommage automatiques des bureaux virtuels ;
+  - build 22000 : énumération seule, bascule manuelle (Ctrl+Win+Flèches) avec synchronisation automatique du profil.
+
+## Configuration
+
+Deux niveaux, complémentaires :
+
+### Réglages applicatifs — `appsettings.json`
+
+Fichier optionnel livré à côté de l'exécutable (modifiable ; les valeurs absentes gardent leur défaut). Section `DeskSphere` :
+
+| Réglage | Défaut | Effet |
+|---|---|---|
+| `Logging.RetentionDays` | `7` | Conservation des journaux locaux (jours) |
+| `Ui.Theme` / `Ui.Accent` / `Ui.Bundle` | `Dark` / `#6366F1` / `Classique` | Apparence au premier lancement (voir META ci-dessous) |
+| `Service.PipeName` | `DeskSphere.Service` | Nom du tube nommé du service Windows optionnel — identique côté agent et côté service |
+| `Paths.DatabaseFile` | *(vide)* | Chemin explicite de la base SQLite ; vide = `%LOCALAPPDATA%\DeskSphere\Database\config.db` |
+
+Des variables d'environnement préfixées `DESKSPHERE_` surchargent le fichier (ex. `DESKSPHERE_DESKSPHERE__LOGGING__RETENTIONDAYS=30`).
+
+### Données de profil — base SQLite locale
+
+Stockées sous `%LOCALAPPDATA%\DeskSphere\` (jamais dans un dossier synchronisé) :
+
+- **Profils** : fond d'écran propre à chacun, dossier d'icônes dédié (`Desktops\<slug>`), liaison optionnelle à un bureau virtuel Windows (sinon lien par position) ;
+- **Icônes** : visibilité par profil et positions mémorisées par écran et DPI ;
+- **Automatisations** : règles déclenchées par changement de bureau, planning (HH:mm, rattrapage optionnel après veille), processus ou ouverture de session ;
+- **Préférences d'interface** (thème, accent…) : appliquées immédiatement et mémorisées en priorité sur les valeurs par défaut du fichier ci-dessus.
+
+### Développement
+
+Compilation et lancement via les tâches VS Code du dépôt (`build`, `run`) ; suite de tests : `dotnet test DeskSphere.sln`.
+
 ## Stack
 
 - **WPF** (.NET 8) pour l'interface

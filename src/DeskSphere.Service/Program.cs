@@ -1,6 +1,8 @@
 using System.IO.Pipes;
 using System.Text;
 using DeskSphere.Core;
+using DeskSphere.Core.Configuration;
+using DeskSphere.Core.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -18,6 +20,8 @@ internal static class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
         builder.Services.AddWindowsService(options => options.ServiceName = "DeskSphere.Service");
+        // Options uniquement (1.2/1.3) : le service ne reçoit NI la base NI les profils (Session 0).
+        builder.Services.AddDeskSphereOptions(AppContext.BaseDirectory);
         builder.Services.AddHostedService<RelayWorker>();
         builder.Build().Run();
     }
@@ -25,8 +29,10 @@ internal static class Program
 
 internal sealed class RelayWorker : BackgroundService
 {
-    private const string PipeName = "DeskSphere.Service";
     private const string LogDir = @"C:\ProgramData\DeskSphere\Logs";
+    private readonly DeskSphereOptions _options;
+
+    public RelayWorker(DeskSphereOptions options) => _options = options;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -36,7 +42,7 @@ internal sealed class RelayWorker : BackgroundService
             try
             {
                 using var pipe = new NamedPipeServerStream(
-                    PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                    _options.Service.PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
                 await pipe.WaitForConnectionAsync(stoppingToken).ConfigureAwait(false);
                 using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
                 using var writer = new StreamWriter(pipe, Encoding.UTF8, leaveOpen: true) { AutoFlush = true };

@@ -3,6 +3,10 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using DeskSphere.Core;
+using DeskSphere.Core.Configuration;
+using DeskSphere.Core.DependencyInjection;
+using DeskSphere.Windows.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DeskSphere.App;
 
@@ -17,6 +21,17 @@ namespace DeskSphere.App;
 public partial class App : Application
 {
     public static bool ForceExit { get; set; }
+
+    /// <summary>Conteneur DI de l'agent (1.3), construit dans OnStartup avant la fenêtre principale (StartupUri).</summary>
+    public static IServiceProvider? Services { get; private set; }
+
+    /// <summary>Réglages applicatifs (1.2, appsettings.json), résolus depuis le conteneur.</summary>
+    public static DeskSphereOptions? Options { get; private set; }
+
+    /// <summary>Demande --add-to-profile reçue au lancement de CETTE instance (raccourcis « Envoyer vers ») :
+    /// traitée par MainWindow après construction, fenêtre masquée ensuite (confirmer en bulle tray).</summary>
+    public static AddToProfileRequest? PendingAddToProfileRequest { get; private set; }
+
     private Mutex? _singleInstance;
     private readonly DispatcherTimer _heartbeatTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
@@ -32,10 +47,32 @@ public partial class App : Application
         Dispatcher.UnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
 
+        // Raccourcis « Envoyer vers » : --add-to-profile <id> "%1". Si une instance tourne déjà,
+        // la demande lui est transmise par pipe (pas de MessageBox « déjà en cours » gênante) ;
+        // sinon cette instance la traitera via PendingAddToProfileRequest (MainWindow).
+        bool hasAddRequest = AddToProfileArgs.TryParse(e.Args, out var addRequest);
+        if (hasAddRequest) PendingAddToProfileRequest = addRequest;
+
         var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
         _singleInstance = new Mutex(initiallyOwned: true, $"Local\\DeskSphere.Agent.{sid}", out bool createdNew);
         if (!createdNew)
         {
+            if (addRequest is not null)
+            {
+                FileLog.Write("sendto", $"Instance secondaire --add-to-profile : profil={addRequest.ProfileKey}, élément={addRequest.SourcePath}");
+                if (AddToProfilePipe.TrySend(addRequest, out string? sentMessage, out string? sendError))
+                {
+                    FileLog.Write("sendto", $"Ajout transmis à l'instance en cours : {sentMessage}");
+                }
+                else
+                {
+                    FileLog.Write("sendto", $"Forward --add-to-profile échoué : {sendError}");
+                    MessageBox.Show($"Impossible de contacter DeskSphere en cours d'exécution.\n\n{sendError}",
+                        "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                Shutdown();
+                return;
+            }
             MessageBox.Show("DeskSphere est déjà en cours d'exécution (zone de notification).",
                 "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
@@ -44,6 +81,16 @@ public partial class App : Application
 
         DeskPaths.EnsureCreated();
         FileLog.Write("agent", $"Démarrage (build détecté différé à la fenêtre principale)");
+
+        // DI unifiée (1.3) : DeskStore est paresseux — aucune base ouverte si l'instance
+        // secondaire a déjà quitté ci-dessus. MainWindow résout ses services ici.
+        var services = new ServiceCollection();
+        services.AddDeskSphereCore();
+        services.AddDeskSphereWindows();
+        services.AddSingleton<AutomationRunner>();
+        Services = services.BuildServiceProvider();
+        Options = Services.GetRequiredService<DeskSphereOptions>();
+        FileLog.Configure(Options.Logging.RetentionDays);
 
         // Autorun par utilisateur au premier lancement (HKCU, sans admin).
         EnableAutoStart();
@@ -88,6 +135,7 @@ public partial class App : Application
         FileLog.Write("agent", "Arrêt de l'agent");
         try { _singleInstance?.ReleaseMutex(); } catch { /* non détenu */ }
         _singleInstance?.Dispose();
+        (Services as IDisposable)?.Dispose();
         base.OnExit(e);
     }
 }

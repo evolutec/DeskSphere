@@ -495,6 +495,15 @@ public sealed class VirtualDesktopService : IDisposable
     public bool TryMoveWindowToDesktop(IntPtr hwnd, Guid desktopId)
     {
         if (hwnd == IntPtr.Zero || desktopId == Guid.Empty) return false;
+        if (TryMoveViaPublicApi(hwnd, desktopId)) return true;
+        // Repli : l'API publique refuse les déplacements inter-processus dans de nombreux
+        // contextes (constaté : E_ACCESSDENIED systématique en processus élevé, y compris
+        // vers des fenêtres élevées). Le manager interne, lui, fonctionne.
+        return TryMoveViaDesktopSwitch(hwnd, desktopId);
+    }
+
+    private bool TryMoveViaPublicApi(IntPtr hwnd, Guid desktopId)
+    {
         try
         {
             var pub = CreatePublicManager();
@@ -502,13 +511,79 @@ public sealed class VirtualDesktopService : IDisposable
             finally { Release(pub); }
         }
         catch (COMException) { return false; }
+        // E_ACCESSDENIED (0x80070005) est projeté en UnauthorizedAccessException par le CLR,
+        // pas en COMException : cas fréquent constaté en inter-processus.
+        catch (UnauthorizedAccessException ex)
+        {
+            FileLog.Write("vd", $"MoveWindowToDesktop refusé ({ex.GetType().Name}) pour la fenêtre 0x{hwnd.ToInt64():X} — repli interne");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Repli (famille 26100+) : bascule temporaire vers le bureau cible en emportant la fenêtre
+    /// au premier plan (SwitchDesktopAndMoveForegroundView), puis retour au bureau d'origine.
+    /// Évite l'API publique refusée ; effet de bord assumé : brève bascule visible et reprise
+    /// du focus par la fenêtre au premier plan du bureau d'origine au retour.
+    /// </summary>
+    private bool TryMoveViaDesktopSwitch(IntPtr hwnd, Guid desktopId)
+    {
+        ProbeInternal();
+        if (_manager is null || _family != Family.Build26100) return false;
+        var mgr = (IVirtualDesktopManagerInternal26100)_manager;
+        IVirtualDesktopModern? current = null;
+        IVirtualDesktopModern? target = null;
+        try
+        {
+            current = mgr.GetCurrentDesktop();
+            if (current.GetId() == desktopId) return true; // déjà sur le bureau demandé
+            target = mgr.FindDesktop(ref desktopId);
+            if (target is null) return false;
+
+            // SwitchDesktopAndMoveForegroundView ne déplace que la vue au premier plan :
+            // s'assurer que la fenêtre cible l'est (le clic sur le bouton vient d'arriver,
+            // le processus a donc le droit de passer au premier plan).
+            SetForegroundWindow(hwnd);
+            for (int i = 0; i < 10 && GetAncestor(GetForegroundWindow(), GaRoot) != hwnd; i++)
+                System.Threading.Thread.Sleep(40);
+            if (GetAncestor(GetForegroundWindow(), GaRoot) != hwnd)
+            {
+                FileLog.Write("vd", $"Repli interne abandonné : fenêtre 0x{hwnd.ToInt64():X} impossible à passer au premier plan");
+                return false;
+            }
+
+            mgr.SwitchDesktopAndMoveForegroundView(target);
+            System.Threading.Thread.Sleep(150);
+            mgr.SwitchDesktop(current);
+
+            // Vérification par l'API publique (GetWindowDesktopId est fiable dans tous les contextes testés).
+            var pub = CreatePublicManager();
+            try { return pub.GetWindowDesktopId(hwnd) == desktopId; }
+            finally { Release(pub); }
+        }
+        catch (COMException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (InvalidCastException) { return false; }
+        finally
+        {
+            Release(target);
+            Release(current);
+        }
     }
 
     private IVirtualDesktopManagerPublic CreatePublicManager() =>
         (IVirtualDesktopManagerPublic)Activator.CreateInstance(Type.GetTypeFromCLSID(ClsidVirtualDesktopManager)!)!;
 
+    private const uint GaRoot = 2;
+
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
 
     private static void Release(object? comObject)
     {

@@ -1,3 +1,4 @@
+using DeskSphere.Automation;
 using Microsoft.Data.Sqlite;
 
 namespace DeskSphere.Core;
@@ -14,7 +15,7 @@ public sealed class DeskStore : IDisposable
 
     public DeskStore(string? path = null)
     {
-        var dbPath = path ?? DeskPaths.ConfigDb;
+        var dbPath = string.IsNullOrWhiteSpace(path) ? DeskPaths.ConfigDb : path;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(dbPath))!);
         _db = new SqliteConnection($"Data Source={dbPath};Mode=ReadWriteCreate;Cache=Shared");
         _db.Open();

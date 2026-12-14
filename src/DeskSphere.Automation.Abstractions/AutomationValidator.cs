@@ -1,7 +1,10 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Text.Json;
 
-namespace DeskSphere.Core;
+namespace DeskSphere.Automation;
 
 /// <summary>
 /// Validation des règles d'automatisation (plan §7).

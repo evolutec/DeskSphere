@@ -1,3 +1,4 @@
+using DeskSphere.Automation;
 using DeskSphere.Core;
 using Xunit;
 

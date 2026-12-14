@@ -1,0 +1,81 @@
+# Réglages éditeur + analyseurs (1.4). Les warnings compilateur (CS*, nullabilité)
+# restent en "warning". StyleCop est aligné sur les conventions maison du projet
+# (pas de préfixe this., champs "_x", using hors namespace, accolades compactes,
+# plusieurs petits types par fichier, catch volontaires dans l'agent) : ses règles
+# de style pur sont désactivées, ses règles structurelles non listées restent actives.
+# Les hints NetAnalyzers non bloquants sont en "suggestion" (visibles en IDE).
+root = true
+
+[*]
+insert_final_newline = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# --- StyleCop : conventions maison ---
+# L'analyse XML de doc n'est pas requise (pas de GenerateDocumentationFile) : SA0001 informatif coupé
+dotnet_diagnostic.SA0001.severity = none
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1107.severity = none
+dotnet_diagnostic.SA1108.severity = none
+dotnet_diagnostic.SA1116.severity = none
+dotnet_diagnostic.SA1117.severity = none
+dotnet_diagnostic.SA1118.severity = none
+dotnet_diagnostic.SA1122.severity = none
+dotnet_diagnostic.SA1129.severity = none
+dotnet_diagnostic.SA1132.severity = none
+dotnet_diagnostic.SA1134.severity = none
+dotnet_diagnostic.SA1136.severity = none
+dotnet_diagnostic.SA1200.severity = none
+dotnet_diagnostic.SA1201.severity = none
+dotnet_diagnostic.SA1202.severity = none
+dotnet_diagnostic.SA1203.severity = none
+dotnet_diagnostic.SA1204.severity = none
+dotnet_diagnostic.SA1208.severity = none
+dotnet_diagnostic.SA1210.severity = none
+dotnet_diagnostic.SA1214.severity = none
+dotnet_diagnostic.SA1307.severity = none
+dotnet_diagnostic.SA1309.severity = none
+dotnet_diagnostic.SA1310.severity = none
+dotnet_diagnostic.SA1402.severity = none
+dotnet_diagnostic.SA1407.severity = none
+dotnet_diagnostic.SA1413.severity = none
+dotnet_diagnostic.SA1414.severity = none
+dotnet_diagnostic.SA1501.severity = none
+dotnet_diagnostic.SA1502.severity = none
+dotnet_diagnostic.SA1503.severity = none
+dotnet_diagnostic.SA1507.severity = none
+dotnet_diagnostic.SA1512.severity = none
+dotnet_diagnostic.SA1513.severity = none
+dotnet_diagnostic.SA1515.severity = none
+dotnet_diagnostic.SA1516.severity = none
+dotnet_diagnostic.SA1519.severity = none
+dotnet_diagnostic.SA1520.severity = none
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1611.severity = none
+dotnet_diagnostic.SA1615.severity = none
+dotnet_diagnostic.SA1633.severity = none
+dotnet_diagnostic.SA1636.severity = none
+dotnet_diagnostic.SA1649.severity = none
+
+# --- NetAnalyzers : motifs volontaires de cette base ---
+# catch(Exception) dans l'agent tray / logs / probing COM : ne jamais crasher
+dotnet_diagnostic.CA1031.severity = none
+# Code WPF synchrone par conception (Dispatcher)
+dotnet_diagnostic.CA2007.severity = none
+# Nommage de tests Method_Scenario_Result avec "_"
+dotnet_diagnostic.CA1707.severity = none
+
+# --- NetAnalyzers : hints perf/robustesse non bloquants, visibles en IDE ---
+dotnet_diagnostic.CA1001.severity = suggestion
+dotnet_diagnostic.CA1304.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1806.severity = suggestion
+dotnet_diagnostic.CA1822.severity = suggestion
+dotnet_diagnostic.CA1838.severity = suggestion
+dotnet_diagnostic.CA1850.severity = suggestion
+dotnet_diagnostic.CA1852.severity = suggestion
+dotnet_diagnostic.CA1859.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
+dotnet_diagnostic.CA1869.severity = suggestion

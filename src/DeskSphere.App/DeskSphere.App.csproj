@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DeskSphere.Core\DeskSphere.Core.csproj" />
     <ProjectReference Include="..\DeskSphere.Windows\DeskSphere.Windows.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Resources\test.png" />
@@ -22,5 +23,6 @@
     <Resource Include="Resources\logo 48-48.png" />
     <Resource Include="Resources\logo 96-96.png" />
     <Content Include="Assets\Wallpapers\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

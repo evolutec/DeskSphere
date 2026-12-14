@@ -8,6 +8,12 @@ public static class FileLog
 {
     private static readonly object Gate = new();
 
+    /// <summary>Rétention des journaux (jours), configurée par DeskSphereOptions (défaut 7).</summary>
+    public static int RetentionDays { get; private set; } = 7;
+
+    public static void Configure(int retentionDays) =>
+        RetentionDays = retentionDays < 1 ? 7 : retentionDays;
+
     public static void Write(string kind, string message)
     {
         try
@@ -27,7 +33,7 @@ public static class FileLog
     private static void PruneOldLogs()
     {
         // Appelé à chaque écriture : coûteux seulement en listing d'un petit dossier.
-        var cutoff = DateTime.Now.AddDays(-7);
+        var cutoff = DateTime.Now.AddDays(-RetentionDays);
         foreach (var f in Directory.EnumerateFiles(DeskPaths.LogsDir, "desksphere-*.log"))
         {
             try { if (File.GetLastWriteTime(f) < cutoff) File.Delete(f); }

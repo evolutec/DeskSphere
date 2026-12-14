@@ -15,19 +15,23 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DeskSphere.Core;
 using DeskSphere.Windows;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DeskSphere.App;
 
 public partial class MainWindow : Window
 {
     private readonly DeskStore _store;
-    private readonly VirtualDesktopService _virtualDesktops = new();
-    private readonly IconLayoutService _icons = new();
-    private readonly IconVisibilityService _iconVisibility = new();
-    private readonly DesktopFolderService _folders = new();
+    private readonly VirtualDesktopService _virtualDesktops;
+    private readonly IconLayoutService _icons;
+    private readonly IconVisibilityService _iconVisibility;
+    private readonly DesktopFolderService _folders;
     private readonly AutomationRunner _runner;
     private readonly SwitchOrchestrator _orchestrator;
     private readonly TrayAgent _tray;
+    private TitleBarMoverService? _titleBarMover;
+    private AddToProfilePipeServer? _addToProfileServer;
+    private bool _initializingIntegrations;
     private readonly DispatcherTimer _vdSyncTimer;
     private readonly DispatcherTimer _layoutCaptureTimer;
     // État capture continue (voir ContinuousLayoutCapture_Tick)
@@ -98,8 +102,15 @@ public partial class MainWindow : Window
         }
         catch { /* garde l'icône définie dans le XAML */ }
 
-        _store = new DeskStore();
-        _runner = new AutomationRunner(_store);
+        // Services résolus depuis le conteneur DI (1.3) ; repli new() si le conteneur est absent
+        // (instanciation hors App.OnStartup, ex. aperçus/tests d'UI).
+        var di = App.Services;
+        _store = di?.GetService<DeskStore>() ?? new DeskStore();
+        _virtualDesktops = di?.GetService<VirtualDesktopService>() ?? new VirtualDesktopService();
+        _icons = di?.GetService<IconLayoutService>() ?? new IconLayoutService();
+        _iconVisibility = di?.GetService<IconVisibilityService>() ?? new IconVisibilityService();
+        _folders = di?.GetService<DesktopFolderService>() ?? new DesktopFolderService();
+        _runner = di?.GetService<AutomationRunner>() ?? new AutomationRunner(_store);
         LoadAvailableWallpapers();
         WallpaperCatalog.ItemsSource = AvailableWallpapers;
         var appHandle = new WindowInteropHelper(this).EnsureHandle();
@@ -184,8 +195,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) => RefreshState();
 
         // Initialisation des paramètres affichés (choix sauvegardé, défaut sombre / indigo)
-        string savedTheme = _store.GetMeta("ui.theme") ?? "Dark";
-        string savedAccent = _store.GetMeta("ui.accent") ?? "#6366F1";
+        string savedTheme = _store.GetMeta("ui.theme") ?? App.Options?.Ui.Theme ?? "Dark";
+        string savedAccent = _store.GetMeta("ui.accent") ?? App.Options?.Ui.Accent ?? "#6366F1";
         _currentTheme = savedTheme;
 
         ApplyTheme(savedTheme);
@@ -193,10 +204,49 @@ public partial class MainWindow : Window
         UpdateThemeButtonStates(savedTheme);
         UpdateAccentButtonStates(savedAccent);
 
-        string savedBundle = _store.GetMeta("ui.bundle") ?? "Classique";
+        string savedBundle = _store.GetMeta("ui.bundle") ?? App.Options?.Ui.Bundle ?? "Classique";
         _currentBundle = savedBundle;
         if (Bundles.ContainsKey(savedBundle)) ApplyBundle(savedBundle);
         UpdateBundleButtonStates(savedBundle);
+
+        // Intégrations Windows : raccourcis « Envoyer vers » par profil + bouton de barre de titre.
+        // Valeurs par défaut activées ; réglages dans l'onglet Paramètres.
+        _initializingIntegrations = true;
+        try
+        {
+            bool titleBarEnabled = (_store.GetMeta("ui.titleBarMover") ?? "1") != "0";
+            TitleBarMoverCheck.IsChecked = titleBarEnabled;
+            // Raccourcis « Envoyer vers » désactivés pour l'instant : on ne crée plus le lot.
+            SyncSendToShortcuts();
+            if (titleBarEnabled) StartTitleBarMover();
+        }
+        finally { _initializingIntegrations = false; }
+
+        // Demandes --add-to-profile des instances secondaires (raccourcis « Envoyer vers ») :
+        // exécutées sur ce thread UI, réponse renvoyée au lanceur par le serveur pipe.
+        _addToProfileServer = new AddToProfilePipeServer(
+            request => Dispatcher.Invoke(() => HandleAddToProfileRequest(request)));
+        Closed += (_, _) =>
+        {
+            _titleBarMover?.Dispose();
+            _titleBarMover = null;
+            _addToProfileServer?.Dispose();
+            _addToProfileServer = null;
+        };
+
+        // Lancement à froid depuis un raccourci « Envoyer vers » : traiter la demande puis
+        // masquer la fenêtre (l'agent continue en tray, confirmation par bulle).
+        if (App.PendingAddToProfileRequest is { } pendingAdd)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var outcome = HandleAddToProfileRequest(pendingAdd);
+                FileLog.Write("sendto", outcome.Ok
+                    ? $"Ajout au démarrage traité : {outcome.Message}"
+                    : $"Ajout au démarrage échoué : {outcome.Message}");
+                Hide();
+            }), DispatcherPriority.Loaded);
+        }
     }
 
     // ---------- Profils ----------
@@ -288,6 +338,7 @@ public partial class MainWindow : Window
         _store.UpsertProfile(profile);
         _store.Audit("profile.created", JsonSerializer.Serialize(new { profile.Id, profile.Slug }));
         RefreshProfiles();
+        SyncSendToShortcuts();
         SelectProfileBySlug(candidate);
         SetStatus($"Profil « {profile.Name} » créé.");
     }
@@ -327,6 +378,8 @@ public partial class MainWindow : Window
                 SetStatus($"Profil supprimé, mais le dossier de données n'a pas pu être supprimé : {ex.Message}");
             }
         }
+        // Les raccourcis « Envoyer vers » sont numérotés par position : régénérer le lot.
+        SyncSendToShortcuts();
     }
 
     /// <summary>Aperçu en direct du slug dérivé du nom (le slug suit le nom : même nom → même slug).</summary>
@@ -416,6 +469,8 @@ public partial class MainWindow : Window
         }
         _loadedVdGuid = _selected.VirtualDesktopGuid;
         _store.Audit("profile.saved", JsonSerializer.Serialize(new { _selected.Id, _selected.Slug, slugChanged }));
+        // Le libellé des raccourcis « Envoyer vers » contient le nom du profil : resynchroniser.
+        SyncSendToShortcuts();
 
         // Le registre Bureau ne pointe plus jamais sur un dossier de profil : le renommage
         // du stash HiddenIcons\{slug} (fait plus haut) suffit, le prochain staging utilisera
@@ -845,8 +900,6 @@ public partial class MainWindow : Window
 
     // ---------- Correspondance manuelle profils <-> bureaux virtuels Windows ----------
 
-    private bool _reloadingVdMapping;
-
     private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         RefreshVirtualDesktopMapping();
@@ -875,8 +928,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        _reloadingVdMapping = true;
-        try
         {
             _virtualDesktops.ResetProbe();
             var status = _virtualDesktops.GetStatus();
@@ -968,7 +1019,6 @@ public partial class MainWindow : Window
             selectCard.Child = selectStack;
             VdMappingPanel.Children.Add(selectCard);
         }
-        finally { _reloadingVdMapping = false; }
     }
 
     private void VdMappingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1182,6 +1232,50 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Demande « Envoyer vers → DeskSphere – Ajouter au profil N » (thread UI, via pipe ou lancement à froid).
+    /// Rend l'élément visible dans le profil cible — immédiatement réconcilié si c'est le profil actif
+    /// et que l'élément était déjà un élément du Bureau ; sinon le planner l'appliquera à la bascule.
+    /// </summary>
+    private (bool Ok, string Message) HandleAddToProfileRequest(AddToProfileRequest request)
+    {
+        try
+        {
+            var target = _store.GetProfile(request.ProfileKey);
+            if (target is null)
+                return (false, $"Profil introuvable (« {request.ProfileKey} ») : le raccourci « Envoyer vers » est peut-être obsolète — relancez DeskSphere pour le régénérer.");
+            if (!File.Exists(request.SourcePath) && !Directory.Exists(request.SourcePath))
+                return (false, $"Élément introuvable : {request.SourcePath}");
+
+            var result = _iconVisibility.AddItemToProfile(_store, target, request.SourcePath);
+
+            if (result.Outcome == AddToProfileOutcome.KnownDesktopItem && ActiveProfileId() == target.Id)
+            {
+                // Profil actif + élément déjà sur le Bureau : staging immédiat (sortie du stash
+                // si nécessaire) + restauration des positions, comme un toggle de l'onglet Icônes.
+                _orchestrator.SetActiveIconVisibility(target, result.ItemKey, true);
+            }
+
+            _store.Audit("icons.addToProfile", JsonSerializer.Serialize(new
+            {
+                target.Slug,
+                result.ItemKey,
+                Outcome = result.Outcome.ToString(),
+                request.SourcePath,
+            }));
+            FileLog.Write("sendto", $"Ajout profil {target.Slug}, élément {request.SourcePath} -> {result.Message}");
+            _tray.Notify("DeskSphere", result.Message);
+            if (_selected is not null) LoadIconCatalog();
+            return (true, result.Message);
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("sendto", $"Ajout échoué ({request.SourcePath} -> profil {request.ProfileKey}) : {ex.Message}");
+            _tray.Notify("DeskSphere — échec", ex.Message);
+            return (false, ex.Message);
+        }
+    }
+
     private void ScanIconsCatalog_Click(object sender, RoutedEventArgs e)
     {
         int count = _iconVisibility.ScanCatalog(_store, ActiveProfileId());
@@ -1318,6 +1412,55 @@ public partial class MainWindow : Window
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 
     // ---------- Paramètres (thème + accent) ----------
+
+    // ---------- Intégrations Windows (Paramètres) ----------
+
+    /// <summary>Retire les raccourcis « Envoyer » des profils (désactivé pour l'instant, pas de régénération).</summary>
+    private void SyncSendToShortcuts()
+    {
+        try
+        {
+            SendToShortcuts.RemoveAll();
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("sendto", $"Retrait des raccourcis « Envoyer vers » échoué : {ex.Message}");
+        }
+    }
+
+    private void StartTitleBarMover(string? accentHex = null)
+    {
+        if (_titleBarMover is not null)
+        {
+            _titleBarMover.SetAccent(accentHex ?? _store.GetMeta("ui.accent") ?? "#6366F1");
+            return;
+        }
+        _titleBarMover = new TitleBarMoverService(
+            _virtualDesktops,
+            () => _store.ListProfiles(),
+            (title, message) => _tray.Notify(title, message),
+            accentHex ?? _store.GetMeta("ui.accent") ?? "#6366F1");
+    }
+
+    private void StopTitleBarMover()
+    {
+        _titleBarMover?.Dispose();
+        _titleBarMover = null;
+        FileLog.Write("vd", "Bouton barre de titre : service arrêté");
+    }
+
+    private void IntegrationCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_initializingIntegrations) return;
+
+        if (sender == TitleBarMoverCheck)
+        {
+            bool enabled = TitleBarMoverCheck.IsChecked == true;
+            _store.SetMeta("ui.titleBarMover", enabled ? "1" : "0");
+            _store.Audit("ui.titleBarMover", JsonSerializer.Serialize(new { enabled }));
+            if (enabled) StartTitleBarMover(); else StopTitleBarMover();
+        }
+    }
 
     private void ThemeButton_Click(object sender, RoutedEventArgs e)
     {
@@ -1573,6 +1716,7 @@ public partial class MainWindow : Window
 
         RecreateBrushes(resources);
         ForceVisualRefresh(this);
+        _titleBarMover?.SetAccent(hex);
         ApplyWindowCaptionColor();
         UpdateThemeButtonStates(_currentTheme);
         UpdateAccentButtonStates(hex);
@@ -1737,7 +1881,7 @@ public partial class MainWindow : Window
         try
         {
             // Dossier Assets/Wallpapers à côté de l'exécutable (fonds fournis)
-            var exeDir = Path.GetDirectoryName(AppContext.BaseDirectory);
+            var exeDir = Path.GetDirectoryName(AppContext.BaseDirectory) ?? AppContext.BaseDirectory;
             var bundledDir = Path.Combine(exeDir, "Assets", "Wallpapers");
             if (!Directory.Exists(bundledDir))
             {
