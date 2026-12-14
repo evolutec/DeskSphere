@@ -57,6 +57,25 @@ public static class WallpaperThumbs
         }
     }
 
+    /// <summary>Supprime toutes les miniatures en cache d'un fichier source (toutes largeurs).</summary>
+    public static void Delete(string sourcePath)
+    {
+        try
+        {
+            using var sha = SHA256.Create();
+            string hash = Convert.ToHexString(
+                sha.ComputeHash(Encoding.UTF8.GetBytes(sourcePath)))[..16];
+            foreach (var f in Directory.GetFiles(CacheDir, hash + "_*.jpg"))
+            {
+                try { File.Delete(f); } catch { /* déjà supprimé/verrouillé : sans gravité */ }
+            }
+        }
+        catch
+        {
+            // Cache best-effort : un échec ici ne doit jamais bloquer la suppression du fond.
+        }
+    }
+
     private static string CacheFileName(string sourcePath, int pixelWidth, FileInfo fi)
     {
         using var sha = SHA256.Create();

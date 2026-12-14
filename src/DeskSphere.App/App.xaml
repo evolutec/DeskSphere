@@ -328,17 +328,21 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="8">
+                                    <!-- Bordure toujours présente (transparente au repos) : la sélection
+                                         ne change que sa couleur, sans décalage de mise en page. -->
+                                    <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
                                         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="border" Property="Background" Value="{DynamicResource DsSurface}" />
+                                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsBorderHover}" />
                                                 <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
                                             </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccent}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
+                                            <Setter TargetName="border" Property="Background" Value="Transparent" />
+                                            <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccent}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
@@ -416,11 +420,16 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Border Grid.Row="0" Padding="0,0,0,14">
+                            <!-- Piste segmentée moderne : les onglets vivent dans un rail arrondi unique,
+                                 l'onglet actif est une pastille accent (fondu animé, voir Ds.Tab.Modern). -->
+                            <Border Grid.Row="0" HorizontalAlignment="Left" Margin="0,0,0,16"
+                                    Background="{DynamicResource DsSurface}" BorderBrush="{DynamicResource DsBorder}" BorderThickness="1"
+                                    CornerRadius="12" Padding="4">
                                 <TabPanel x:Name="tabPanel" IsItemsHost="True" />
                             </Border>
 
-                            <Border Grid.Row="1" Background="Transparent" CornerRadius="0,12,12,12" BorderBrush="{DynamicResource DsBorder}" BorderThickness="1">
+                            <!-- Contenu sans cadre : les cartes internes délimitent déjà les sections. -->
+                            <Border Grid.Row="1" Background="Transparent">
                                 <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0" />
                             </Border>
                         </Grid>
@@ -431,43 +440,69 @@
 
         <Style TargetType="{x:Type TabItem}" x:Key="Ds.Tab.Modern">
             <Setter Property="Foreground" Value="{DynamicResource DsMuted}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DsBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="16,10" />
-            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="Padding" Value="18,9" />
+            <Setter Property="Margin" Value="2,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" SnapsToDevicePixels="True">
+                        <Grid SnapsToDevicePixels="True">
+                            <!-- Fond survol (sous la sélection) et fond sélectionné en fondu animé. -->
+                            <Border x:Name="hoverBg" Background="{DynamicResource DsPanel}" CornerRadius="8" Opacity="0" />
+                            <Border x:Name="selBg" Background="{DynamicResource DsAccent}" CornerRadius="8" Opacity="0" />
                             <ContentPresenter x:Name="content" ContentSource="Header" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                        </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccent}" />
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccent}" />
                                 <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="selBg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="selBg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsSelected" Value="True" />
                                     <Condition Property="IsMouseOver" Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccentHover}" />
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccentHover}" />
+                                <Setter TargetName="selBg" Property="Background" Value="{DynamicResource DsAccentHover}" />
                             </MultiTrigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsMouseOver" Value="True" />
                                     <Condition Property="IsSelected" Value="False" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsSurface}" />
-                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsBorderHover}" />
                                 <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
                             </MultiTrigger>
+                            <!-- Fondu du fond de survol : Trigger simple (EnterActions interdit sur MultiTrigger en XAML).
+                                 hoverBg est sous selBg : invisible quand l'onglet est sélectionné. -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="hoverBg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="hoverBg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

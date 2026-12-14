@@ -23,13 +23,20 @@
                 <!-- Carte : liste des profils -->
                 <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,20" Padding="16">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
-                            <TextBlock Text="Vos espaces" Style="{StaticResource Ds.Text.Label}" VerticalAlignment="Center" />
-                            <Button x:Name="NewProfileButton" Content="+" FontSize="14" Padding="4,1"
-                                    Margin="8,0,0,0" MinWidth="28" MinHeight="28"
+                        <DockPanel Margin="0,0,0,8" VerticalAlignment="Center">
+                            <!-- Bouton à droite, centré sur la colonne des boutons d'action des lignes
+                                 (la marge droite compense le padding des items pour aligner sur les corbeilles). -->
+                            <Button x:Name="NewProfileButton" DockPanel.Dock="Right" Padding="0"
+                                    Margin="0,0,12,0" MinWidth="30" MinHeight="30"
+                                    VerticalAlignment="Center"
                                     Style="{StaticResource Ds.Button.Ghost}"
-                                    ToolTip="Nouveau profil" Click="NewProfile_Click" />
-                        </StackPanel>
+                                    ToolTip="Nouveau profil" Click="NewProfile_Click"
+                                    AutomationProperties.Name="Nouveau profil">
+                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Button>
+                            <TextBlock Text="Vos espaces" Style="{StaticResource Ds.Text.Label}" VerticalAlignment="Center" Margin="0" />
+                        </DockPanel>
                         <ListBox x:Name="ProfilesList" SelectionChanged="ProfilesList_SelectionChanged"
                                  Style="{StaticResource Ds.List.Profiles}" MinHeight="100" MaxHeight="300"
                                  Background="Transparent" BorderThickness="0"
@@ -70,13 +77,6 @@
                                             </Button.Style>
                                         </Button>
                                     </Grid>
-                                    <DataTemplate.Triggers>
-                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                        <Setter TargetName="ProfileNameText" Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
-                                        <Setter TargetName="ProfileSlugText" Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
-                                        <Setter TargetName="ProfileSlugText" Property="Opacity" Value="0.78" />
-                                    </DataTrigger>
-                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
@@ -177,43 +177,31 @@
                                 <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0" Padding="20">
                                     <ListBox x:Name="IconCatalogList" Background="Transparent" BorderThickness="0"
                                              Foreground="{DynamicResource DsForeground}" HorizontalContentAlignment="Stretch"
-                                             ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Background="{DynamicResource DsSurface}" CornerRadius="10"
-                                                        Padding="14,12" Margin="0,0,0,10"
-                                                        BorderBrush="{DynamicResource DsBorder}" BorderThickness="1">
+                                                        Width="118" Padding="10,12" Margin="0,0,10,10"
+                                                        BorderBrush="{DynamicResource DsBorder}" BorderThickness="1"
+                                                        ToolTip="{Binding FullDisplayName}">
                                                     <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="160" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel Orientation="Horizontal" Grid.Column="0">
-                                                            <CheckBox IsChecked="{Binding Visible, Mode=TwoWay}"
-                                                                      IsEnabled="{Binding CanToggle}"
-                                                                      VerticalContentAlignment="Center"
-                                                                      Foreground="{DynamicResource DsForeground}"
-                                                                      Style="{StaticResource Ds.Input.Check}" />
-                                                            <Image Source="{Binding Icon}" Width="28" Height="28"
-                                                                   Margin="0,0,12,0" Stretch="Uniform" VerticalAlignment="Center" />
-                                                            <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"
-                                                                   FontSize="13" />
-                                                            <TextBlock Text="{Binding PositionText}"
-                                                                   Foreground="{DynamicResource DsMuted}"
-                                                                   VerticalAlignment="Center" Margin="16,0,0,0"
-                                                                   MinWidth="72" FontSize="11" />
+                                                        <StackPanel HorizontalAlignment="Center">
+                                                            <Image Source="{Binding Icon}" Width="40" Height="40"
+                                                                   Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                                                            <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center"
+                                                                       FontSize="11.5" TextTrimming="CharacterEllipsis" />
                                                         </StackPanel>
-                                                        <StackPanel Orientation="Vertical" Grid.Column="1"
-                                                                VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                            <Button Content="Mémoriser" Tag="{Binding ItemKey}"
-                                                                    Click="CaptureIconPosition_Click"
-                                                                    Margin="0,0,0,8" Padding="10,5" Width="130"
-                                                                    Style="{StaticResource Ds.Button.Ghost}" FontSize="11" />
-                                                            <Button Content="Restaurer" Tag="{Binding ItemKey}"
-                                                                    Click="RestoreIconPosition_Click"
-                                                                    Margin="0,0,0,0" Padding="10,5" Width="130"
-                                                                    Style="{StaticResource Ds.Button.Ghost}" FontSize="11" />
-                                                        </StackPanel>
+                                                        <CheckBox IsChecked="{Binding Visible, Mode=TwoWay}"
+                                                                  IsEnabled="{Binding CanToggle}"
+                                                                  HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                                  ToolTip="Afficher ou masquer l'icône"
+                                                                  Style="{StaticResource Ds.Input.Check}" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -256,13 +244,24 @@
                                 <!-- Catalogue des miniatures en haut -->
                                 <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
                                     <StackPanel>
-                                        <TextBlock Text="Fonds d'écran disponibles" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,8" />
+                                        <DockPanel Margin="0,0,0,8">
+                                            <Button DockPanel.Dock="Right" Padding="0" MinWidth="30" MinHeight="30"
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource Ds.Button.Ghost}"
+                                                    ToolTip="Ajouter un fond d'écran depuis l'ordinateur"
+                                                    Click="AddWallpaper_Click"
+                                                    AutomationProperties.Name="Ajouter un fond d'écran">
+                                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Button>
+                                            <TextBlock Text="Fonds d'écran disponibles" Style="{StaticResource Ds.Text.Heading}" FontSize="16" VerticalAlignment="Center" />
+                                        </DockPanel>
                                         <TextBlock Text="Cliquez sur une miniature pour l'appliquer immédiatement au profil sélectionné."
                                                    Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
-                                        <ItemsControl x:Name="WallpaperCatalog" Background="Transparent">
+                                        <ItemsControl x:Name="WallpaperCatalog" Background="Transparent" HorizontalAlignment="Center">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
-                                                    <WrapPanel Orientation="Horizontal" />
+                                                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" />
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
@@ -275,13 +274,14 @@
                                                                 <Border Width="200" Height="113" Background="{DynamicResource DsPanel}">
                                                                     <Image Source="{Binding Thumbnail}" Width="200" Height="113" Stretch="UniformToFill" />
                                                                 </Border>
-                                                                <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                                                <TextBlock Text="{Binding Title}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                                                           ToolTip="{Binding DisplayName}"
                                                                            FontSize="10.5" Foreground="{DynamicResource DsForeground}" TextTrimming="CharacterEllipsis" />
                                                             </StackPanel>
-                                                            <!-- Coche verte en haut à droite : miniature active sur le profil sélectionné -->
+                                                            <!-- Coche verte en haut à gauche : miniature active sur le profil sélectionné -->
                                                             <Border x:Name="ActiveBadge" Width="22" Height="22" CornerRadius="11"
                                                                     Background="{DynamicResource DsSuccess}"
-                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4,4,0,0"
+                                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,4,0,0"
                                                                     Visibility="Collapsed">
                                                                 <Border.Style>
                                                                     <Style TargetType="Border">
@@ -295,6 +295,16 @@
                                                                 <TextBlock Text="✓" Foreground="White" FontSize="12" FontWeight="Bold"
                                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                             </Border>
+                                                            <!-- Menu ⋮ en haut à droite : options de la miniature (supprimer…) -->
+                                                            <Button Tag="{Binding}" Click="WallpaperOptions_Click"
+                                                                    Style="{StaticResource Ds.Button.Ghost}"
+                                                                    Width="22" Height="22" Padding="0" Margin="0,2,2,0"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                                    ToolTip="Options du fond d'écran"
+                                                                    AutomationProperties.Name="Options du fond d'écran">
+                                                                <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Button>
                                                         </Grid>
                                                     </Button>
                                                 </DataTemplate>
@@ -303,8 +313,9 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Sélection manuelle du chemin en dessous -->
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0" Padding="20">
+                                <!-- Sélection manuelle du chemin en dessous (masquée : l'application passe par les miniatures.
+                                     Le TextBox reste dans l'arbre visuel car le code sauvegarde/charge le chemin via WallpaperPathBox.) -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0" Padding="20" Visibility="Collapsed">
                                     <StackPanel>
                                         <TextBlock Text="Fichier du fond d'écran" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,8" />
                                         <TextBlock Text="Windows a un seul fond d'écran global : DeskSphere réapplique celui du profil à chaque bascule. Champ vide = fond d'origine réappliqué."

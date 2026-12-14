@@ -580,16 +580,6 @@ public partial class MainWindow : Window
 
             _store.SaveVisibleIconLayout(activeId, snap);
             FileLog.Write("icons", $"Capture continue : positions {profile.Name} mises à jour ({snap.Count} icônes)");
-
-            // Rafraîchir les positions affichées si l'onglet Icônes montre ce profil.
-            if (_selected is not null && string.Equals(_selected.Id, activeId, StringComparison.Ordinal))
-            {
-                foreach (var vm in _iconVMs)
-                {
-                    var li = snap.FirstOrDefault(i => string.Equals(i.ItemName, vm.SnapshotName, StringComparison.OrdinalIgnoreCase));
-                    if (li is not null) vm.PositionText = $"({li.PosX}, {li.PosY})";
-                }
-            }
         }
         catch (Exception ex)
         {
@@ -1141,11 +1131,6 @@ public partial class MainWindow : Window
         }
         string publicDir = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
 
-        // Positions mémorisées du profil sélectionné (gestion par icône) : affichées par ligne.
-        var layoutByName = new System.Collections.Generic.Dictionary<string, IconLayoutItem>(StringComparer.OrdinalIgnoreCase);
-        foreach (var li in _store.LoadIconLayout(_selected.Id)) layoutByName[li.ItemName] = li;
-        bool canManagePosition = ActiveProfileId() == _selected.Id;
-
         foreach (var item in _store.ListCatalogItems())
         {
             bool visible = item.Kind == DesktopItemKind.Public
@@ -1155,9 +1140,7 @@ public partial class MainWindow : Window
                 : userDirs);
             if (path is null)
                 continue; // fichier introuvable sur le disque : retiré de la liste après scan
-            string snapName = Path.GetFileNameWithoutExtension(item.FileName);
-            string? posText = layoutByName.TryGetValue(snapName, out var li) ? $"({li.PosX}, {li.PosY})" : null;
-            var vm = new IconCatalogViewModel(item, visible, path is null ? null : ExtractIconImage(path), posText, canManagePosition, path is not null);
+            var vm = new IconCatalogViewModel(item, visible, path is null ? null : ExtractIconImage(path), path is not null);
             vm.PropertyChanged += IconVm_PropertyChanged;
             _iconVMs.Add(vm);
             IconCatalogList.Items.Add(vm);
@@ -1197,87 +1180,6 @@ public partial class MainWindow : Window
             finally { _updatingIconVisibility = false; }
             IconCatalogStatus.Text = $"Modification incomplète : {ex.Message}";
         }
-    }
-
-    private IconCatalogViewModel? VmFromButton(object sender)
-    {
-        if (sender is not System.Windows.Controls.Button { Tag: string key }) return null;
-        return _iconVMs.FirstOrDefault(v => string.Equals(v.ItemKey, key, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>Gestion individuelle : mémorise la position ACTUELLE de cet icône (et lui seul) pour le profil actif.</summary>
-    private void CaptureIconPosition_Click(object sender, RoutedEventArgs e)
-    {
-        var vm = VmFromButton(sender);
-        if (vm is null || _selected is null) return;
-        if (ActiveProfileId() != _selected.Id)
-        {
-            IconCatalogStatus.Text = "Basculez d'abord sur ce profil : l'écran montre les icônes du profil actif.";
-            return;
-        }
-        if (_orchestrator.IsLayoutSettling)
-        {
-            IconCatalogStatus.Text = "Restauration du profil en cours.";
-            return;
-        }
-        if (!_icons.AreLayoutMonitorsAvailable(_store.LoadIconLayout(_selected.Id)))
-        {
-            IconCatalogStatus.Text = "Un écran de la disposition mémorisée est indisponible.";
-            return;
-        }
-        if (_icons.IsAutoArrangeOn())
-        {
-            IconCatalogStatus.Text = "Désactivez « Réorganiser automatiquement » pour mémoriser la position.";
-            return;
-        }
-        try
-        {
-            var found = _icons.SnapshotAuto()
-                .FirstOrDefault(i => string.Equals(i.ItemName, vm.SnapshotName, StringComparison.OrdinalIgnoreCase));
-            if (found is null)
-            {
-                IconCatalogStatus.Text = $"« {vm.DisplayName} » introuvable sur le bureau actuel (cachée pour ce profil ?).";
-                return;
-            }
-            _store.SaveIconLayoutItem(_selected.Id, found);
-            vm.PositionText = $"({found.PosX}, {found.PosY})";
-            _store.Audit("icons.positionCaptured", JsonSerializer.Serialize(new { _selected.Slug, vm.SnapshotName, found.PosX, found.PosY }));
-            IconCatalogStatus.Text = $"Position de « {vm.DisplayName} » mémorisée : ({found.PosX}, {found.PosY}). Les autres icônes ne sont pas touchées.";
-        }
-        catch (Exception ex)
-        {
-            IconCatalogStatus.Text = $"Capture de position impossible : {ex.Message}";
-        }
-    }
-
-    /// <summary>Gestion individuelle : replace CET icône seul à sa position mémorisée (échange sans cascade si la case est occupée).</summary>
-    private void RestoreIconPosition_Click(object sender, RoutedEventArgs e)
-    {
-        var vm = VmFromButton(sender);
-        if (vm is null || _selected is null) return;
-        if (ActiveProfileId() != _selected.Id)
-        {
-            IconCatalogStatus.Text = "Basculez d'abord sur ce profil : l'écran montre les icônes du profil actif.";
-            return;
-        }
-        if (_orchestrator.IsLayoutSettling)
-        {
-            IconCatalogStatus.Text = "Restauration du profil en cours.";
-            return;
-        }
-        var target = _store.LoadIconLayout(_selected.Id)
-            .FirstOrDefault(i => string.Equals(i.ItemName, vm.SnapshotName, StringComparison.OrdinalIgnoreCase));
-        if (target is null)
-        {
-            IconCatalogStatus.Text = $"Aucune position mémorisée pour « {vm.DisplayName} » dans ce profil.";
-            return;
-        }
-        Guid? desktop = _virtualDesktops.TryGetCurrentDesktopId(out Guid current) ? current : null;
-        bool ok = _icons.RestoreSingle(target, () => _orchestrator.IsLayoutSettling ||
-            (desktop is Guid expected && (!_virtualDesktops.TryGetCurrentDesktopId(out Guid now) || now != expected)));
-        IconCatalogStatus.Text = ok
-            ? $"« {vm.DisplayName} » replacé en ({target.PosX}, {target.PosY})."
-            : $"« {vm.DisplayName} » n'a pas pu être replacé en ({target.PosX}, {target.PosY}) — « Réorganiser automatiquement » est-il désactivé ?";
     }
 
     private void ScanIconsCatalog_Click(object sender, RoutedEventArgs e)
@@ -1825,64 +1727,340 @@ public partial class MainWindow : Window
         FileLog.Write("window", "OnClosed terminé — ressources libérées");
     }
 
+    /// <summary>
+    /// Charge le catalogue : fonds fournis (Assets près de l'exe) + fonds ajoutés par
+    /// l'utilisateur (%LocalAppData%\DeskSphere\Wallpapers, persistants). En cas de nom
+    /// identique, la version utilisateur masque la version fournie (dédoublonnage par nom).
+    /// </summary>
     private void LoadAvailableWallpapers()
     {
         try
         {
-            // Le dossier Assets/Wallpapers à côté de l'exécutable
+            // Dossier Assets/Wallpapers à côté de l'exécutable (fonds fournis)
             var exeDir = Path.GetDirectoryName(AppContext.BaseDirectory);
-            var wallpaperDir = Path.Combine(exeDir, "Assets", "Wallpapers");
-            if (!Directory.Exists(wallpaperDir))
+            var bundledDir = Path.Combine(exeDir, "Assets", "Wallpapers");
+            if (!Directory.Exists(bundledDir))
             {
                 // Fallback : essayer depuis le répertoire de travail courant
-                wallpaperDir = Path.Combine(Environment.CurrentDirectory, "Assets", "Wallpapers");
-            }
-            if (!Directory.Exists(wallpaperDir))
-            {
-                FileLog.Write("wallpapers", $"Dossier introuvable : {wallpaperDir}");
-                return;
+                bundledDir = Path.Combine(Environment.CurrentDirectory, "Assets", "Wallpapers");
             }
 
-            var files = Directory.GetFiles(wallpaperDir, "*.*")
-                .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
-                         || f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
-                         || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
-                         || f.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            Directory.CreateDirectory(DeskPaths.WallpapersDir);
 
-            foreach (var file in files)
+            // Dédoublonnage par nom de fichier : l'utilisateur d'abord (prioritaire).
+            var byName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var dir in new[] { DeskPaths.WallpapersDir, bundledDir })
             {
-                var name = Path.GetFileNameWithoutExtension(file);
+                if (!Directory.Exists(dir)) continue;
+                foreach (var file in Directory.GetFiles(dir, "*.*")
+                    .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                             || f.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase)))
+                {
+                    byName.TryAdd(Path.GetFileName(file), file);
+                }
+            }
+
+            foreach (var file in byName.Values.OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase))
+            {
                 AvailableWallpapers.Add(new WallpaperItem
                 {
-                    DisplayName = name,
+                    DisplayName = Path.GetFileNameWithoutExtension(file),
                     FullPath = file
                 });
             }
 
-            FileLog.Write("wallpapers", $"{AvailableWallpapers.Count} fond(s) d'écran chargé(s) depuis {wallpaperDir}");
+            FileLog.Write("wallpapers", $"{AvailableWallpapers.Count} fond(s) d'écran chargé(s) (fournis + utilisateur)");
 
             // Précharge les miniatures en arrière-plan : décodage à taille réduite
             // (cache WallpaperThumbs), assignées progressivement au fur et à mesure.
             // L'onglet s'ouvre alors immédiatement au lieu d'attendre le décodage
             // pleine résolution de toutes les images sur le thread UI.
-            var snapshot = AvailableWallpapers.ToList();
-            _ = Task.Run(async () =>
-            {
-                foreach (var item in snapshot)
-                {
-                    var thumb = WallpaperThumbs.GetOrCreate(item.FullPath, 400);
-                    if (thumb == null) continue;
-                    await Dispatcher.InvokeAsync(
-                        () => item.Thumbnail = thumb, DispatcherPriority.Background);
-                }
-            });
+            foreach (var item in AvailableWallpapers.ToList())
+                PreloadWallpaperThumbnail(item);
         }
         catch (Exception ex)
         {
             FileLog.Write("wallpapers", $"Échec du chargement des fonds d'écran : {ex.Message}");
         }
+    }
+
+    /// <summary>Décode la miniature (cache WallpaperThumbs) en arrière-plan et l'assigne à l'item dès qu'elle est prête.</summary>
+    private void PreloadWallpaperThumbnail(WallpaperItem item)
+    {
+        _ = Task.Run(async () =>
+        {
+            var thumb = WallpaperThumbs.GetOrCreate(item.FullPath, 400);
+            if (thumb == null) return;
+            await Dispatcher.InvokeAsync(
+                () => item.Thumbnail = thumb, DispatcherPriority.Background);
+        });
+    }
+
+    /// <summary>Ajoute un fond d'écran choisi dans l'explorateur : copie dans le dossier utilisateur, entrée au catalogue, miniature en cache.</summary>
+    private void AddWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choisir un fond d'écran",
+            Filter = "Images (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Tous les fichiers (*.*)|*.*",
+            Multiselect = false
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            Directory.CreateDirectory(DeskPaths.WallpapersDir);
+
+            // Déjà dans le catalogue (même chemin) : rien à faire.
+            if (AvailableWallpapers.Any(w => string.Equals(w.FullPath, dlg.FileName, StringComparison.OrdinalIgnoreCase)))
+            {
+                SetStatus("Ce fond d'écran est déjà dans le catalogue.");
+                return;
+            }
+
+            string dest = Path.Combine(DeskPaths.WallpapersDir, Path.GetFileName(dlg.FileName));
+            if (!string.Equals(dlg.FileName, dest, StringComparison.OrdinalIgnoreCase))
+            {
+                // Nom déjà pris dans le dossier utilisateur : suffixe « (2) », « (3) »…
+                if (File.Exists(dest))
+                {
+                    string name = Path.GetFileNameWithoutExtension(dest);
+                    string ext = Path.GetExtension(dest);
+                    int i = 2;
+                    string candidate;
+                    do { candidate = Path.Combine(DeskPaths.WallpapersDir, $"{name} ({i++}){ext}"); }
+                    while (File.Exists(candidate));
+                    dest = candidate;
+                }
+                File.Copy(dlg.FileName, dest, overwrite: false);
+            }
+
+            var item = new WallpaperItem
+            {
+                DisplayName = Path.GetFileNameWithoutExtension(dest),
+                FullPath = dest
+            };
+
+            // Insertion triée par nom + retrait d'un éventuel doublon fourni de même nom.
+            int idx = AvailableWallpapers.ToList()
+                .FindIndex(w => string.Compare(w.DisplayName, item.DisplayName, StringComparison.OrdinalIgnoreCase) > 0);
+            if (idx < 0) idx = AvailableWallpapers.Count;
+            AvailableWallpapers.Insert(idx, item);
+            for (int i = AvailableWallpapers.Count - 1; i >= 0; i--)
+            {
+                if (i != idx && string.Equals(AvailableWallpapers[i].DisplayName, item.DisplayName, StringComparison.OrdinalIgnoreCase))
+                    AvailableWallpapers.RemoveAt(i);
+            }
+
+            PreloadWallpaperThumbnail(item);
+            RefreshWallpaperBadge();
+            SetStatus($"Fond d'écran « {item.DisplayName} » ajouté.");
+            FileLog.Write("wallpapers", $"Ajout utilisateur : {dest}");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Ajout du fond d'écran impossible : {ex.Message}");
+            FileLog.Write("wallpapers", $"Ajout échoué ({dlg.FileName}) : {ex.Message}");
+        }
+    }
+
+    /// <summary>Menu « ⋮ » d'une miniature : renommage et suppression du fond d'écran (et de sa miniature en cache).</summary>
+    private void WallpaperOptions_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true; // ne pas déclencher l'application du fond d'écran (bouton parent)
+        if (sender is not Button btn || btn.Tag is not WallpaperItem item) return;
+
+        var menu = new ContextMenu();
+        var rename = new MenuItem { Header = "Renommer" };
+        rename.Click += (_, _) => RenameWallpaper(item);
+        menu.Items.Add(rename);
+        menu.Items.Add(new Separator());
+        var delete = new MenuItem { Header = "Supprimer" };
+        if (TryFindResource("DsDanger") is System.Windows.Media.Brush dangerBrush)
+            delete.Foreground = dangerBrush;
+        delete.Click += (_, _) => DeleteWallpaper(item);
+        menu.Items.Add(delete);
+        menu.PlacementTarget = btn;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Petite fenêtre modale de saisie d'un nouveau nom (sans extension), pré-remplie avec le nom actuel.</summary>
+    private string? PromptWallpaperName(string currentName)
+    {
+        var box = new TextBox { Text = currentName, MinWidth = 320 };
+        if (TryFindResource("Ds.Input.Text") is Style textStyle) box.Style = textStyle;
+
+        var ok = new Button { Content = "Renommer", IsDefault = true, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(14, 6, 14, 6) };
+        if (TryFindResource("Ds.Button.Primary") is Style primaryStyle) ok.Style = primaryStyle;
+        var cancel = new Button { Content = "Annuler", IsCancel = true, Padding = new Thickness(14, 6, 14, 6) };
+        if (TryFindResource("Ds.Button.Secondary") is Style secondaryStyle) cancel.Style = secondaryStyle;
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(ok);
+
+        var label = new TextBlock { Text = "Nouveau nom du fond d'écran (sans l'extension) :", Margin = new Thickness(0, 0, 0, 8) };
+        if (TryFindResource("DsForeground") is System.Windows.Media.Brush fg) label.Foreground = fg;
+
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        panel.Children.Add(label);
+        panel.Children.Add(box);
+        panel.Children.Add(buttons);
+
+        var win = new Window
+        {
+            Title = "Renommer le fond d'écran",
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            Content = panel
+        };
+        if (TryFindResource("DsBackground") is System.Windows.Media.Brush bg) win.Background = bg;
+        ok.Click += (_, _) => win.DialogResult = true;
+        win.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+
+        return win.ShowDialog() == true ? box.Text : null;
+    }
+
+    /// <summary>Renomme le fichier du fond d'écran (même dossier, même extension), met à jour profils et catalogue.</summary>
+    private void RenameWallpaper(WallpaperItem item)
+    {
+        string oldPath = item.FullPath;
+        string dir = Path.GetDirectoryName(oldPath) ?? "";
+        string ext = Path.GetExtension(oldPath);
+        string? newName;
+
+        // Boucle de saisie : on redemande tant que le nom est invalide ou déjà pris.
+        while (true)
+        {
+            string? input = PromptWallpaperName(item.DisplayName);
+            if (input is null) return; // annulé
+
+            newName = input.Trim().TrimEnd('.', ' ');
+            if (newName.Length == 0)
+            {
+                MessageBox.Show("Le nom ne peut pas être vide.", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                continue;
+            }
+            if (newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                MessageBox.Show("Caractères interdits dans un nom de fichier : < > : \" / \\ | ? *", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                continue;
+            }
+            if (string.Equals(newName, item.DisplayName, StringComparison.Ordinal))
+                return; // inchangé
+            if (AvailableWallpapers.Any(w => !ReferenceEquals(w, item) && string.Equals(w.DisplayName, newName, StringComparison.OrdinalIgnoreCase)))
+            {
+                MessageBox.Show($"Un fond d'écran nommé « {newName} » existe déjà dans le catalogue.", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                continue;
+            }
+            string destCheck = Path.Combine(dir, newName + ext);
+            if (!string.Equals(destCheck, oldPath, StringComparison.OrdinalIgnoreCase) && File.Exists(destCheck))
+            {
+                MessageBox.Show($"Un fichier « {newName + ext} » existe déjà dans ce dossier.", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                continue;
+            }
+            break;
+        }
+
+        string dest = Path.Combine(dir, newName + ext);
+        try
+        {
+            // Renommage en changeant uniquement la casse : passage par un nom temporaire
+            // (le système de fichiers Windows est insensible à la casse).
+            if (string.Equals(dest, oldPath, StringComparison.OrdinalIgnoreCase))
+            {
+                string tmp = Path.Combine(dir, $".desksphere-rename-{Guid.NewGuid():N}{ext}");
+                File.Move(oldPath, tmp);
+                File.Move(tmp, dest);
+            }
+            else
+            {
+                File.Move(oldPath, dest);
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Renommage impossible : {ex.Message}");
+            FileLog.Write("wallpapers", $"Renommage échoué ({oldPath} → {dest}) : {ex.Message}");
+            return;
+        }
+
+        WallpaperThumbs.Delete(oldPath);
+
+        // Profils qui utilisaient l'ancien chemin : pointeurs mis à jour.
+        bool wasSelectedProfile = _selected is not null
+            && string.Equals(_selected.WallpaperPath, oldPath, StringComparison.OrdinalIgnoreCase);
+        foreach (var p in _store.ListProfiles())
+        {
+            if (string.Equals(p.WallpaperPath, oldPath, StringComparison.OrdinalIgnoreCase))
+            {
+                p.WallpaperPath = dest;
+                _store.UpsertProfile(p);
+            }
+        }
+        if (wasSelectedProfile)
+        {
+            _selected!.WallpaperPath = dest;
+            WallpaperPathBox.Text = dest;
+        }
+
+        item.FullPath = dest;
+        item.DisplayName = newName;
+
+        // Réinsertion triée dans le catalogue.
+        AvailableWallpapers.Remove(item);
+        int idx = AvailableWallpapers.ToList()
+            .FindIndex(w => string.Compare(w.DisplayName, item.DisplayName, StringComparison.OrdinalIgnoreCase) > 0);
+        if (idx < 0) idx = AvailableWallpapers.Count;
+        AvailableWallpapers.Insert(idx, item);
+
+        PreloadWallpaperThumbnail(item);
+        RefreshWallpaperBadge();
+        SetStatus($"Fond d'écran renommé en « {newName} ».");
+        FileLog.Write("wallpapers", $"Renommage : {oldPath} → {dest}");
+    }
+
+    private void DeleteWallpaper(WallpaperItem item)
+    {
+        var confirm = MessageBox.Show(
+            $"Supprimer le fond d'écran « {item.DisplayName} » ?\nLe fichier et sa miniature seront définitivement supprimés.",
+            "DeskSphere", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        try
+        {
+            if (File.Exists(item.FullPath)) File.Delete(item.FullPath);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Suppression impossible : {ex.Message}");
+            return;
+        }
+
+        WallpaperThumbs.Delete(item.FullPath);
+        AvailableWallpapers.Remove(item);
+
+        // Retirer le fond des profils qui l'utilisaient (dont le profil sélectionné).
+        bool wasSelectedProfile = _selected is not null
+            && string.Equals(_selected.WallpaperPath, item.FullPath, StringComparison.OrdinalIgnoreCase);
+        foreach (var p in _store.ListProfiles())
+        {
+            if (string.Equals(p.WallpaperPath, item.FullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                p.WallpaperPath = null;
+                _store.UpsertProfile(p);
+            }
+        }
+        if (wasSelectedProfile) _selected!.WallpaperPath = null;
+
+        RefreshWallpaperBadge();
+        SetStatus($"Fond d'écran « {item.DisplayName} » supprimé.");
+        FileLog.Write("wallpapers", $"Suppression : {item.FullPath}");
     }
 
     private void WallpaperThumbnail_Click(object sender, RoutedEventArgs e)
@@ -1962,7 +2140,7 @@ public partial class MainWindow : Window
             var bmp = WallpaperThumbs.GetOrCreate(path, 520);
             if (bmp == null) throw new InvalidDataException("Décodage impossible");
             CurrentWallpaperImage.Source = bmp;
-            CurrentWallpaperName.Text = Path.GetFileName(path);
+            CurrentWallpaperName.Text = WallpaperItem.TruncateTitle(Path.GetFileName(path));
             CurrentWallpaperInfo.Text = path;
         }
         catch
@@ -1976,10 +2154,40 @@ public partial class MainWindow : Window
 
 public class WallpaperItem : INotifyPropertyChanged
 {
+    private string _displayName = "";
+    private string _fullPath = "";
     private bool _isSelected;
     private System.Windows.Media.Imaging.BitmapSource? _thumbnail;
-    public string DisplayName { get; set; } = "";
-    public string FullPath { get; set; } = "";
+
+    public string DisplayName
+    {
+        get => _displayName;
+        set
+        {
+            if (_displayName == value) return;
+            _displayName = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
+        }
+    }
+
+    /// <summary>Titre affiché sous la miniature : toujours limité à 25 caractères (ellipse si tronqué).</summary>
+    public string Title => TruncateTitle(_displayName);
+
+    /// <summary>Limite un titre à 25 caractères affichés (« … » inclus quand il est tronqué).</summary>
+    public static string TruncateTitle(string s) =>
+        string.IsNullOrEmpty(s) || s.Length <= 25 ? s : s[..24] + "…";
+
+    public string FullPath
+    {
+        get => _fullPath;
+        set
+        {
+            if (_fullPath == value) return;
+            _fullPath = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FullPath)));
+        }
+    }
     /// <summary>Miniature décodée à taille réduite (cache <see cref="WallpaperThumbs"/>),
     /// assignée en arrière-plan après le chargement pour ne pas bloquer l'ouverture de l'onglet.</summary>
     public System.Windows.Media.Imaging.BitmapSource? Thumbnail
