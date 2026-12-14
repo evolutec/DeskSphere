@@ -10,3 +10,7 @@ TestResults/
 artifacts/
 DeskSphere.Core/artifacts/
 DeskSphere.Windows/artifacts/
+.kilo/
+.kilo2/
+agents.md
+AGENTS.md

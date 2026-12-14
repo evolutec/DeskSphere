@@ -20,6 +20,9 @@ public sealed class TrayAgent : IDisposable
     private readonly Action<DesktopProfile> _switchTo;
     private readonly Action _showWindow;
     private readonly Action _exitApp;
+    // Référence conservée pour empêcher le garbage collector de libérer le bitmap
+    // dont dépend le HICON de l'icône de zone de notification.
+    private static System.Drawing.Bitmap? _trayIconBitmap;
 
     public TrayAgent(
         Func<IReadOnlyList<DesktopProfile>> profiles,
@@ -88,9 +91,12 @@ public sealed class TrayAgent : IDisposable
             if (streamInfo == null || streamInfo.Stream == null)
                 return SystemIcons.Application;
             using var src = new System.Drawing.Bitmap(streamInfo.Stream);
-            // Zone de notification : 64 px couvre haut DPI et rend l'icône bien visible dans le tray.
-            using var resized = new System.Drawing.Bitmap(src, new System.Drawing.Size(48, 48));
+            // Zone de notification : 48 px couvre haut DPI et rend l'icône bien visible dans le tray.
+            var resized = new System.Drawing.Bitmap(src, new System.Drawing.Size(48, 48));
             var hicon = resized.GetHicon();
+            // Icon.FromHandle ne copie pas le handle : le bitmap doit rester en vie pour
+            // que le handle reste valide. Référence statique pour éviter la collecte (appel unique au démarrage).
+            _trayIconBitmap = resized;
             return Icon.FromHandle(hicon);
         }
         catch

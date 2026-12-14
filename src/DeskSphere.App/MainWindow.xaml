@@ -15,20 +15,18 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
                 <StackPanel Margin="0,0,0,28">
-                    <Image Source="pack://application:,,,/Resources/logo%20192-192.png" Width="96" Height="96" Margin="0,0,0,16" Stretch="Uniform" />
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,16">
-                        <TextBlock Text="DESKSPHERE" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource DsAccent}" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock Text="Profils de bureau" FontSize="12" Foreground="{DynamicResource DsMuted}" />
+                    <Image Source="pack://application:,,,/Resources/logo%20192-192.png" Width="96" Height="96" Margin="0,0,0,12" Stretch="Uniform" />
+                    <TextBlock Text="DESKSPHERE" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource DsAccent}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                    <TextBlock Text="Profils de bureau" FontSize="12" Foreground="{DynamicResource DsMuted}" HorizontalAlignment="Center" />
                 </StackPanel>
 
                 <!-- Carte : liste des profils -->
                 <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,20" Padding="16">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8" VerticalAlignment="Center">
                             <TextBlock Text="Vos espaces" Style="{StaticResource Ds.Text.Label}" VerticalAlignment="Center" />
-                            <Button x:Name="NewProfileButton" Content="+" FontSize="18" Padding="2,0"
-                                    Margin="12,0,0,0" MinWidth="32" MinHeight="32"
+                            <Button x:Name="NewProfileButton" Content="+" FontSize="14" Padding="4,1"
+                                    Margin="8,0,0,0" MinWidth="28" MinHeight="28"
                                     Style="{StaticResource Ds.Button.Ghost}"
                                     ToolTip="Nouveau profil" Click="NewProfile_Click" />
                         </StackPanel>
@@ -40,7 +38,8 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="36" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock x:Name="ProfileNameText" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
@@ -48,11 +47,27 @@
                                             <TextBlock x:Name="ProfileSlugText" Text="{Binding Slug}" FontSize="10.5" Margin="0,3,0,0"
                                                        Foreground="{DynamicResource DsMuted}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <Button Grid.Column="1" Content="⋮" FontSize="18" Padding="4,0"
-                                                Margin="4,0,0,0" MinWidth="32" MinHeight="32"
+                                        <Button Grid.Column="1" Content="➡" FontSize="14" Padding="4,0"
+                                                Margin="4,0,0,0" MinWidth="28" MinHeight="28"
                                                 Style="{StaticResource Ds.Button.Ghost}"
-                                                ToolTip="Actions du profil" Click="ProfileActions_Click"
+                                                ToolTip="Basculer vers ce profil" Click="SwitchProfileFromList_Click"
                                                 Tag="{Binding}" />
+                                        <Button Grid.Column="2" Content="🗑" FontSize="14" Padding="4,0"
+                                                Margin="4,0,0,0" MinWidth="28" MinHeight="28"
+                                                ToolTip="Supprimer le profil" Click="DeleteProfileFromList_Click"
+                                                Tag="{Binding}" >
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource Ds.Button.Ghost}">
+                                                    <Setter Property="Foreground" Value="{DynamicResource DsDanger}" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Foreground" Value="White" />
+                                                            <Setter Property="Background" Value="{DynamicResource DsDanger}" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                     </Grid>
                                     <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
@@ -109,15 +124,6 @@
                                         <TextBlock Text="Slug (dérivé automatiquement du nom)" Style="{StaticResource Ds.Text.Label}" />
                                         <TextBox x:Name="ProfileSlugBox" IsReadOnly="True"
                                                  Style="{StaticResource Ds.Input.Text}" />
-
-                                        <TextBlock Text="Fond d'écran du profil" Style="{StaticResource Ds.Text.Label}" />
-                                        <DockPanel Margin="0,2,0,2">
-                                            <Button DockPanel.Dock="Right" Content="Parcourir…" Click="BrowseWallpaper_Click"
-                                                    Margin="10,0,0,0" Style="{StaticResource Ds.Button.Secondary}" Padding="10,6" />
-                                            <TextBox x:Name="WallpaperPathBox" Style="{StaticResource Ds.Input.Text}" />
-                                        </DockPanel>
-                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DsMuted}" Margin="0,6,0,14" FontSize="11.5"
-                                                   Text="Windows a un seul fond d'écran global : DeskSphere réapplique celui du profil à chaque bascule. Champ vide = fond d'origine réappliqué." />
 
                                         <TextBlock Text="Dossier de données du profil" Style="{StaticResource Ds.Text.Label}" />
                                         <TextBox x:Name="DesktopFolderBox" IsReadOnly="True"
@@ -228,6 +234,92 @@
                                     <ScrollViewer MaxHeight="420">
                                         <StackPanel x:Name="VdMappingPanel" />
                                     </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Onglet : Fonds d'écran -->
+                    <TabItem Header="Fonds d'écran" Style="{StaticResource Ds.Tab.Modern}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                            <StackPanel Margin="0">
+                                <TextBlock Text="Fonds d'écran" Style="{StaticResource Ds.Text.Heading}" FontSize="20" Margin="0,0,0,14" />
+                                <TextBlock Text="Choisissez le fond d'écran affiché pour le profil sélectionné."
+                                           Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,22" />
+
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16">
+                                    <StackPanel>
+                                        <TextBlock Text="Fichier du fond d'écran" Style="{StaticResource Ds.Text.Label}" Margin="0,0,0,8" />
+                                        <DockPanel Margin="0,2,0,2">
+                                            <Button DockPanel.Dock="Right" Content="Parcourir…" Click="BrowseWallpaper_Click"
+                                                    Margin="10,0,0,0" Style="{StaticResource Ds.Button.Secondary}" Padding="10,6" />
+                                            <TextBox x:Name="WallpaperPathBox" Style="{StaticResource Ds.Input.Text}" />
+                                        </DockPanel>
+                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DsMuted}" Margin="0,6,0,14" FontSize="11.5"
+                                                   Text="Windows a un seul fond d'écran global : DeskSphere réapplique celui du profil à chaque bascule. Champ vide = fond d'origine réappliqué." />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="Fonds d'écran disponibles" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,4" />
+                                <TextBlock Text="Cliquez sur une miniature pour l'appliquer au profil sélectionné."
+                                           Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
+
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420">
+                                        <ItemsControl x:Name="WallpaperCatalog" Background="Transparent">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Click="WallpaperThumbnail_Click" Tag="{Binding FullPath}"
+                                                            Style="{StaticResource Ds.Button.Ghost}"
+                                                            Margin="0,0,10,10" Padding="0">
+                                                        <StackPanel Orientation="Vertical">
+                                                            <Image Source="{Binding ImagePath}" Width="200" Height="113" Stretch="UniformToFill" />
+                                                            <TextBlock Text="{Binding DisplayName}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                                                   FontSize="10.5" Foreground="{DynamicResource DsForeground}" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+
+                                <TextBlock Text="Profils et leurs fonds d'écran" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,16,0,4" />
+                                <TextBlock Text="Liste des profils avec leur fond d'écran associé."
+                                           Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
+
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0">
+                                    <ListBox x:Name="WallpaperProfilesList" Background="Transparent" BorderThickness="0"
+                                             Foreground="{DynamicResource DsForeground}" HorizontalContentAlignment="Stretch">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource DsSurface}" CornerRadius="8"
+                                                        Padding="14,12" Margin="0,0,0,10"
+                                                        BorderBrush="{StaticResource DsBorder}" BorderThickness="1">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                                                Foreground="{DynamicResource DsForeground}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Slug}" FontSize="10.5" Margin="0,3,0,0"
+                                                                Foreground="{DynamicResource DsMuted}" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                            Foreground="{DynamicResource DsMuted}" FontSize="11"
+                                                            Text="{Binding WallpaperPath, TargetNullValue='(aucun)', FallbackValue='(aucun)'}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>

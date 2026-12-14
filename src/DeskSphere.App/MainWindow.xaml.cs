@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
     private DesktopProfile? _selected;
     private string _currentTheme = "Dark";
     private string _currentBundle = "Classique";
+    public ObservableCollection<WallpaperItem> AvailableWallpapers { get; } = new();
 
     // DwmSetWindowAttribute pour colorer la barre de titre (Windows 10 2004+ / 11)
     private const int DWMWA_CAPTION_COLOR = 35;
@@ -75,6 +77,8 @@ public partial class MainWindow : Window
 
         _store = new DeskStore();
         _runner = new AutomationRunner(_store);
+        LoadAvailableWallpapers();
+        WallpaperCatalog.ItemsSource = AvailableWallpapers;
         var appHandle = new WindowInteropHelper(this).EnsureHandle();
         _orchestrator = new SwitchOrchestrator(_store, _virtualDesktops, _runner, appHandle);
         _runner.Orchestrator = _orchestrator;
@@ -205,26 +209,23 @@ public partial class MainWindow : Window
         LoadIconCatalog();
     }
 
-    private void ProfileActions_Click(object sender, RoutedEventArgs e)
+    private void SwitchProfileFromList_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag is not DesktopProfile profile) return;
-
         ProfilesList.SelectedItem = profile;
-        var menu = new System.Windows.Controls.ContextMenu();
-        menu.Items.Add(new System.Windows.Controls.MenuItem
-        {
-            Header = "Basculer vers ce profil",
-        });
-        ((System.Windows.Controls.MenuItem)menu.Items[0]).Click += SwitchProfile_Click;
-        menu.Items.Add(new System.Windows.Controls.Separator());
-        var delete = new System.Windows.Controls.MenuItem { Header = "Supprimer le profil", IsEnabled = _store.ListProfiles().Count > 1 };
-        delete.Click += DeleteProfile_Click;
-        menu.Items.Add(delete);
+        if (_orchestrator.SwitchTo(profile)) SelectProfileBySlug(profile.Slug);
+    }
 
-        button.ContextMenu = menu;
-        menu.PlacementTarget = button;
-        menu.IsOpen = true;
-        e.Handled = true;
+    private void DeleteProfileFromList_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not DesktopProfile profile) return;
+        if (_store.ListProfiles().Count <= 1) return;
+        _store.SoftDeleteProfile(profile.Id);
+        _store.Audit("profile.deleted", JsonSerializer.Serialize(new { profile.Id, profile.Slug }));
+        _selected = null;
+        RefreshProfiles();
+        ProfilesList.SelectedIndex = ProfilesList.Items.Count > 0 ? 0 : -1;
+        SetStatus($"Profil supprimé (soft-delete : récupérable en base).");
     }
 
     private void RefreshVirtualDesktopInfo()
@@ -1776,23 +1777,92 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!App.ForceExit)
+        var force = App.ForceExit;
+        FileLog.Write("window", $"OnClosing appelé : ForceExit={force}, e.Cancel={e.Cancel}");
+        if (!force)
         {
             e.Cancel = true;
             Hide();
             SetStatus("DeskSphere continue en zone de notification. Quitter via le menu du tray.");
+            FileLog.Write("window", "Fenêtre masquée (Hide) — processus reste en vie dans le tray");
             return;
         }
+        FileLog.Write("window", "ForceExit=true — fermeture réelle de la fenêtre");
         base.OnClosing(e);
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        FileLog.Write("window", "OnClosed appelé — arrêt des timers et des ressources");
         _vdSyncTimer.Stop();
         _layoutCaptureTimer.Stop();
         _tray.Dispose();
         _virtualDesktops.Dispose();
         _store.Dispose();
         base.OnClosed(e);
+        FileLog.Write("window", "OnClosed terminé — ressources libérées");
     }
+
+    private void LoadAvailableWallpapers()
+    {
+        try
+        {
+            // Le dossier Assets/Wallpapers à côté de l'exécutable
+            var exeDir = Path.GetDirectoryName(AppContext.BaseDirectory);
+            var wallpaperDir = Path.Combine(exeDir, "Assets", "Wallpapers");
+            if (!Directory.Exists(wallpaperDir))
+            {
+                // Fallback : essayer depuis le répertoire de travail courant
+                wallpaperDir = Path.Combine(Environment.CurrentDirectory, "Assets", "Wallpapers");
+            }
+            if (!Directory.Exists(wallpaperDir))
+            {
+                FileLog.Write("wallpapers", $"Dossier introuvable : {wallpaperDir}");
+                return;
+            }
+
+            var files = Directory.GetFiles(wallpaperDir, "*.*")
+                .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                         || f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+                         || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                         || f.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var file in files)
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                var uri = new Uri(file);
+                AvailableWallpapers.Add(new WallpaperItem
+                {
+                    DisplayName = name,
+                    ImagePath = uri,
+                    FullPath = file
+                });
+            }
+
+            FileLog.Write("wallpapers", $"{AvailableWallpapers.Count} fond(s) d'écran chargé(s) depuis {wallpaperDir}");
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("wallpapers", $"Échec du chargement des fonds d'écran : {ex.Message}");
+        }
+    }
+
+    private void WallpaperThumbnail_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        var path = button.Tag?.ToString();
+        if (string.IsNullOrWhiteSpace(path)) return;
+        WallpaperPathBox.Text = path;
+        SetStatus($"Fond d'écran sélectionné : {Path.GetFileName(path)}");
+        FileLog.Write("wallpapers", $"Sélection : {path}");
+    }
+}
+
+public class WallpaperItem
+{
+    public string DisplayName { get; set; } = "";
+    public Uri ImagePath { get; set; } = null!;
+    public string FullPath { get; set; } = "";
 }

@@ -21,5 +21,6 @@
     <Resource Include="Resources\logo 72-72.png" />
     <Resource Include="Resources\logo 48-48.png" />
     <Resource Include="Resources\logo 96-96.png" />
+    <Content Include="Assets\Wallpapers\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
