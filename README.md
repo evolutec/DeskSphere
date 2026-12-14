@@ -4,6 +4,10 @@
 
 > Un bureau, une ambiance. DeskSphere mémorise et restaure vos icônes de bureau Windows par profil et par bureau virtuel.
 
+<p align="center">
+  <img src="installer/AppScreenshot.png" width="720" alt="Capture d'écran de DeskSphere" />
+</p>
+
 ## Le problème
 
 Windows ne gère pas nativement les icônes de bureau par profil ni par bureau virtuel.  

@@ -53,24 +53,31 @@ jobs:
         shell: pwsh
         run: dotnet publish src/DeskSphere.Service/DeskSphere.Service.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:Version=${{ steps.ver.outputs.version }} -o dist/service
 
-      - name: Installer Inno Setup
+      - name: Installer Inno Setup 7
         shell: pwsh
-        run: choco install innosetup -y --no-progress
+        run: |
+          # DeskSphere.iss exige Inno Setup 7 (WizardStyle dynamic/polar, pages TWizardPage) ;
+          # Chocolatey ne propose que la branche 6.x, d'où le téléchargement officiel 7.1.1
+          # (page jrsoftware.org/isdl.php), installé en silence pour l'utilisateur courant
+          # (%LOCALAPPDATA%\Programs\Inno Setup 7).
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe'
+          $setup = Join-Path $env:TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest -Uri $url -OutFile $setup
+          $proc = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Installation Inno Setup 7 échouée (code $($proc.ExitCode))" }
 
       - name: Compiler l'installateur
         shell: pwsh
         run: |
           # DeskSphere.iss utilise des options Inno 7 (WizardStyle dynamic/polar) :
-          # chercher ISCC 7 d'abord, repli sur Inno Setup 6 (Program Files / LocalAppData).
+          # ISCC 7 installé par l'étape précédente (LocalAppData, repli Program Files).
           $candidates = @(
             "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe",
             "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
-            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
           )
           $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) { throw "ISCC.exe introuvable (Inno Setup 7 ou 6 attendu)" }
+          if (-not $iscc) { throw "ISCC.exe introuvable (Inno Setup 7 attendu)" }
           Write-Host "ISCC : $iscc"
           & $iscc /DAppVersion=${{ steps.ver.outputs.version }} installer\DeskSphere.iss
           if ($LASTEXITCODE -ne 0) { throw "La compilation Inno Setup a échoué (code $LASTEXITCODE)" }

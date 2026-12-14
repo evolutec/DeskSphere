@@ -1,19 +1,38 @@
+# Build .NET (bin/obj/artifacts à tous les niveaux, résultats de tests)
 bin/
 obj/
-.vs/
-*.user
-TestResults/
-=ro
-*.dll
-*.exe
-*.pdb
 artifacts/
-dist/
-DeskSphere.Core/artifacts/
-DeskSphere.Windows/artifacts/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+coverage*.xml
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# IDE / éditeur — tâches VS Code versionnées (build/run du dépôt), reste local
+.vs/
+.idea/
+.vscode/*
+!.vscode/tasks.json
+
+# Outils locaux et instructions d'agent (non versionnés)
 .kilo/
 .kilo2/
-.vscode/
 agents.md
 AGENTS.md
 plan/
+
+# Publication / installateur (générés par dotnet publish et ISCC)
+dist/
+*.exe
+*.dll
+*.pdb
+
+# Divers système / divers
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.log
