@@ -60,8 +60,18 @@ jobs:
       - name: Compiler l'installateur
         shell: pwsh
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
+          # DeskSphere.iss utilise des options Inno 7 (WizardStyle dynamic/polar) :
+          # chercher ISCC 7 d'abord, repli sur Inno Setup 6 (Program Files / LocalAppData).
+          $candidates = @(
+            "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe introuvable (Inno Setup 7 ou 6 attendu)" }
+          Write-Host "ISCC : $iscc"
           & $iscc /DAppVersion=${{ steps.ver.outputs.version }} installer\DeskSphere.iss
           if ($LASTEXITCODE -ne 0) { throw "La compilation Inno Setup a échoué (code $LASTEXITCODE)" }
 

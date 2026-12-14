@@ -94,10 +94,12 @@ public partial class MainWindow : Window
         // Colore la barre de titre avec l'accent actuel
         ApplyWindowCaptionColor();
 
-        // Icône haute résolution pour l'application (fenêtre + barre des tâches Windows)
+        // Icône haute résolution pour l'application (fenêtre + barre des tâches Windows) :
+        // Resources\icon.png (même source que l'icône de zone de notification, cf. TrayAgent).
+        // Le XAML reste en repli sur logo 192-192.png si ce chargement échoue.
         try
         {
-            var uri = new Uri("pack://application:,,,/Resources/logo%20192-192.png");
+            var uri = new Uri("pack://application:,,,/Resources/icon.png");
             var bmp = new BitmapImage(uri);
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             this.Icon = bmp;

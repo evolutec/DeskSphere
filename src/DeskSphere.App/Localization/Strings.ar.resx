@@ -46,6 +46,9 @@
   <data name="Profile_Save" xml:space="preserve"><value>حفظ</value></data>
   <data name="Profile_Note" xml:space="preserve"><value>ملاحظة: الاسم يحدّد تلقائيًا مجلد بيانات الملف. تُحفظ مواضع الأيقونات عند كل تبديل وتُعاد إلى الملف.</value></data>
   <data name="Profile_NewName" xml:space="preserve"><value>سطح مكتب جديد</value></data>
+  <data name="Profile_SeedDev" xml:space="preserve"><value>التطوير</value></data>
+  <data name="Profile_SeedWork" xml:space="preserve"><value>العمل</value></data>
+  <data name="Profile_SeedPersonal" xml:space="preserve"><value>الشخصي</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>اربط ملفات DeskSphere بسطوح مكتب Windows 11 الافتراضية.</value></data>
   <data name="VdInfo_NoneLinked" xml:space="preserve"><value>لا سطح مكتب افتراضي مربوط. استخدم زر «ربط / إنشاء سطح المكتب الافتراضي» لإنشاء واحد (نوع WorkTop).</value></data>

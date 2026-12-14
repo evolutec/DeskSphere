@@ -46,6 +46,9 @@
   <data name="Profile_Save" xml:space="preserve"><value>保存</value></data>
   <data name="Profile_Note" xml:space="preserve"><value>注意：名称会自动决定配置文件数据文件夹。每次切换时都会记住图标位置，并重新应用到配置文件。</value></data>
   <data name="Profile_NewName" xml:space="preserve"><value>新桌面</value></data>
+  <data name="Profile_SeedDev" xml:space="preserve"><value>开发</value></data>
+  <data name="Profile_SeedWork" xml:space="preserve"><value>工作</value></data>
+  <data name="Profile_SeedPersonal" xml:space="preserve"><value>个人</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>将 DeskSphere 配置文件与 Windows 11 虚拟桌面关联。</value></data>
   <data name="VdInfo_NoneLinked" xml:space="preserve"><value>未关联 Windows 虚拟桌面。使用“关联 / 创建 Windows 虚拟桌面”按钮创建（WorkTop 类型）。</value></data>

@@ -46,6 +46,9 @@
   <data name="Profile_Save" xml:space="preserve"><value>Guardar</value></data>
   <data name="Profile_Note" xml:space="preserve"><value>Nota: el nombre determina automáticamente la carpeta de datos del perfil. Las posiciones de los iconos se memorizan en cada cambio y se reaplican al perfil.</value></data>
   <data name="Profile_NewName" xml:space="preserve"><value>Nuevo escritorio</value></data>
+  <data name="Profile_SeedDev" xml:space="preserve"><value>Desarrollo</value></data>
+  <data name="Profile_SeedWork" xml:space="preserve"><value>Trabajo</value></data>
+  <data name="Profile_SeedPersonal" xml:space="preserve"><value>Personal</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>Vincula tus perfiles de DeskSphere a los escritorios virtuales de Windows 11.</value></data>
   <data name="VdInfo_NoneLinked" xml:space="preserve"><value>Sin escritorio virtual de Windows vinculado. Usa el botón «Vincular / crear el escritorio virtual de Windows» para crear uno (tipo WorkTop).</value></data>

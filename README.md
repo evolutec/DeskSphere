@@ -42,12 +42,6 @@ DeskSphere ne redirige pas le dossier Bureau (Windows ignore les changements de 
 
 Lancement normal : DeskSphere démarre dans la zone de notification, restaure le dernier profil actif et se relance automatiquement à chaque ouverture de session (autorun utilisateur, sans droits administrateur). Une seule instance tourne par session.
 
-Seule option de ligne de commande réelle — utilisée par les raccourcis « Envoyer vers » créés dans l'onglet Paramètres :
-
-| Option | Description | Exemple |
-|---|---|---|
-| `--add-to-profile "<id profil>" "%1"` | Ajoute l'élément visé (raccourci ou fichier) au profil donné, sans ouvrir de fenêtre. Si DeskSphere tourne déjà, la demande lui est transmise directement. La forme `--add-to-profile=<id>` est également acceptée. | `DeskSphere.App.exe --add-to-profile "…" "C:\…\raccourci.lnk"` |
-
 ## Prérequis
 
 - **Windows 11** requis. Selon le build, certaines fonctions se dégradent proprement :
@@ -77,7 +71,6 @@ Stockées sous `%LOCALAPPDATA%\DeskSphere\` (jamais dans un dossier synchronisé
 
 - **Profils** : fond d'écran propre à chacun, dossier d'icônes dédié (`Desktops\<slug>`), liaison optionnelle à un bureau virtuel Windows (sinon lien par position) ;
 - **Icônes** : visibilité par profil et positions mémorisées par écran et DPI ;
-- **Automatisations** : règles déclenchées par changement de bureau, planning (HH:mm, rattrapage optionnel après veille), processus ou ouverture de session ;
 - **Préférences d'interface** (thème, accent…) : appliquées immédiatement et mémorisées en priorité sur les valeurs par défaut du fichier ci-dessus.
 
 ### Développement

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -104,6 +105,10 @@ public partial class App : Application
             store.SetMeta("ui.language", Loc.Current);
         };
 
+        // Profils d'exemple demandés à l'installation (marqueur seed-profiles.txt
+        // déposé par l'installateur) : créés une seule fois, si aucun profil n'existe.
+        SeedSampleProfiles(store);
+
         // Autorun par utilisateur au premier lancement (HKCU, sans admin).
         EnableAutoStart();
 
@@ -124,6 +129,63 @@ public partial class App : Application
     private static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
     {
         FileLog.Write("fatal", $"Exception AppDomain non gérée : {e.ExceptionObject}");
+    }
+
+    /// <summary>
+    /// Crée les profils d'exemple (Développement, Travail, Personnel — noms localisés)
+    /// si l'installateur a déposé le marqueur seed-profiles.txt et qu'aucun profil
+    /// n'existe encore. Le marqueur est supprimé dans tous les cas (une seule fois).
+    /// Entièrement protégé : un échec ne doit jamais empêcher le démarrage.
+    /// </summary>
+    private static void SeedSampleProfiles(DeskStore store)
+    {
+        try
+        {
+            string marker = Path.Combine(DeskPaths.Root, "seed-profiles.txt");
+            if (!File.Exists(marker)) return;
+
+            try
+            {
+                if (store.ListProfiles().Count == 0)
+                {
+                    string[] names =
+                    {
+                        Loc.Get("Profile_SeedDev"),
+                        Loc.Get("Profile_SeedWork"),
+                        Loc.Get("Profile_SeedPersonal"),
+                    };
+                    int order = 0;
+                    foreach (string name in names)
+                    {
+                        string baseSlug = DeskPaths.Slugify(name);
+                        string candidate = baseSlug;
+                        int n = 2;
+                        while (store.GetProfile(candidate) is not null)
+                            candidate = $"{baseSlug}-{n++}";
+
+                        var profile = new DesktopProfile
+                        {
+                            Name = name,
+                            Slug = candidate,
+                            DesktopFolderPath = DeskPaths.DesktopFolderForSlug(candidate),
+                            SortOrder = order++,
+                        };
+                        Directory.CreateDirectory(profile.DesktopFolderPath);
+                        store.UpsertProfile(profile);
+                    }
+
+                    FileLog.Write("agent", "Profils d'exemple créés (marqueur d'installation)");
+                }
+            }
+            finally
+            {
+                File.Delete(marker);
+            }
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("agent", $"Profils d'exemple ignorés : {ex.Message}");
+        }
     }
 
     private static void EnableAutoStart()

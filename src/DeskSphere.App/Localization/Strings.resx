@@ -46,6 +46,9 @@
   <data name="Profile_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Profile_Note" xml:space="preserve"><value>Note: the name automatically determines the profile data folder. Icon positions are memorized at each switch and reapplied to the profile.</value></data>
   <data name="Profile_NewName" xml:space="preserve"><value>New desktop</value></data>
+  <data name="Profile_SeedDev" xml:space="preserve"><value>Development</value></data>
+  <data name="Profile_SeedWork" xml:space="preserve"><value>Work</value></data>
+  <data name="Profile_SeedPersonal" xml:space="preserve"><value>Personal</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>Link your DeskSphere profiles to Windows 11 virtual desktops.</value></data>
   <data name="VdInfo_NoneLinked" xml:space="preserve"><value>No Windows virtual desktop linked. Use the "Link / create the Windows virtual desktop" button to create one (WorkTop type).</value></data>
