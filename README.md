@@ -27,6 +27,17 @@ DeskSphere ne redirige pas le dossier Bureau (Windows ignore les changements de 
 3. Liez chaque profil à un bureau virtuel Windows (ou laissez le lien automatique par position).
 4. Organisez vos icônes une fois — DeskSphere s'en souvient.
 
+## Installation
+
+1. Téléchargez `DeskSphere-Setup-<version>.exe` depuis les [Releases](../../releases) et lancez-le.
+2. Installation par utilisateur, sans droits administrateur (raccourcis au menu Démarrer, désinstalleur dans « Applications installées »). Le runtime .NET est inclus dans l'exe : rien à préparer, hormis Microsoft Edge WebView2 (déjà intégré à Windows 11), utilisé par les widgets.
+3. Service Windows optionnel : son exécutable est installé dans le sous-dossier `service\`. Pour l'enregistrer (droits administrateur requis) :
+
+   ```powershell
+   sc.exe create DeskSphere.Service binPath= "<dossier d'installation>\service\DeskSphere.Service.exe" start= auto
+   sc.exe start DeskSphere.Service
+   ```
+
 ## Options de lancement
 
 Lancement normal : DeskSphere démarre dans la zone de notification, restaure le dernier profil actif et se relance automatiquement à chaque ouverture de session (autorun utilisateur, sans droits administrateur). Une seule instance tourne par session.
@@ -72,6 +83,8 @@ Stockées sous `%LOCALAPPDATA%\DeskSphere\` (jamais dans un dossier synchronisé
 ### Développement
 
 Compilation et lancement via les tâches VS Code du dépôt (`build`, `run`) ; suite de tests : `dotnet test DeskSphere.sln`.
+
+Créer une release (installeur `.exe` joint automatiquement) : pousser un tag de version sur GitHub — `git tag v1.1.0` puis `git push origin v1.1.0` — ou déclencher manuellement le workflow « Release » depuis l'onglet Actions. Un push ordinaire sur `main` lance seulement la CI (compilation + tests), sans créer de release.
 
 ## Stack
 

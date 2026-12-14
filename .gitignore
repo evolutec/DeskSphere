@@ -8,6 +8,7 @@ TestResults/
 *.exe
 *.pdb
 artifacts/
+dist/
 DeskSphere.Core/artifacts/
 DeskSphere.Windows/artifacts/
 .kilo/

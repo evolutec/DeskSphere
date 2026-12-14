@@ -1,0 +1,85 @@
+name: Release
+
+# Déclenchement : push d'un tag vX.Y.Z (ex. v1.2.0), ou manuellement via workflow_dispatch.
+# Publie les applications en single-file autonome win-x64, compile l'installateur
+# Inno Setup (DeskSphere-Setup-<version>.exe) et le joint à la Release GitHub.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version de la release (ex. 1.2.0, sans le v)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Marquer comme pré-release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer le SDK .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Déterminer la version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          else { $v = '${{ inputs.version }}'.Trim().TrimStart('v') }
+          if ($v -notmatch '^\d+\.\d+\.\d+') { throw "Version invalide : '$v' (format attendu : X.Y.Z)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+          "Version résolue : $v (tag v$v)"
+
+      - name: Publier l'application (single-file autonome)
+        shell: pwsh
+        run: dotnet publish src/DeskSphere.App/DeskSphere.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -p:Version=${{ steps.ver.outputs.version }} -o dist/app
+
+      - name: Publier le service Windows (single-file autonome)
+        shell: pwsh
+        run: dotnet publish src/DeskSphere.Service/DeskSphere.Service.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:Version=${{ steps.ver.outputs.version }} -o dist/service
+
+      - name: Installer Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Compiler l'installateur
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
+          & $iscc /DAppVersion=${{ steps.ver.outputs.version }} installer\DeskSphere.iss
+          if ($LASTEXITCODE -ne 0) { throw "La compilation Inno Setup a échoué (code $LASTEXITCODE)" }
+
+      - name: Empreintes SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\*.exe | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Out-File -Encoding ascii dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Créer la release GitHub avec l'installateur
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: DeskSphere ${{ steps.ver.outputs.tag }}
+          prerelease: ${{ (github.event_name == 'workflow_dispatch' && inputs.prerelease) || (github.event_name == 'push' && contains(github.ref_name, '-')) }}
+          generate_release_notes: true
+          files: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
