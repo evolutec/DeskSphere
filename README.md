@@ -1,5 +1,7 @@
 # DeskSphere
 
+<img src="src/DeskSphere.App/Resources/logo%20192-192.png" width="96" height="96" alt="Logo DeskSphere" align="right" />
+
 > Un bureau, une ambiance. DeskSphere mémorise et restaure vos icônes de bureau Windows par profil et par bureau virtuel.
 
 ## Le problème
