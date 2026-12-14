@@ -25,8 +25,9 @@ public static class SendToShortcuts
         @"Microsoft\Windows\SendTo");
 
     /// <summary>
-    /// Chemin de l'exécutable DeskSphere.App.exe : l'assembly courant est un .dll quand l'app
-    /// est lancée via « dotnet run » (tâche VS Code run) — le .exe voisin est la vraie cible du raccourci.
+    /// Chemin de l'exécutable DeskSphere.App.exe. Sous « dotnet run » (tâche VS Code run) et en
+    /// single-file (installateur), Environment.ProcessPath désigne l'apphost/bundle .exe voisin.
+    /// Assembly.Location est volontairement évité : vide en single-file (IL3000).
     /// </summary>
     public static string ExecutablePath
     {
@@ -34,17 +35,14 @@ public static class SendToShortcuts
         {
             try
             {
-                string? location = typeof(SendToShortcuts).Assembly.Location;
-                if (!string.IsNullOrWhiteSpace(location))
-                {
-                    string exe = location.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
-                        ? Path.ChangeExtension(location, ".exe")
-                        : location;
-                    if (File.Exists(exe)) return exe;
-                }
+                string? processPath = Environment.ProcessPath;
+                if (!string.IsNullOrWhiteSpace(processPath)
+                    && processPath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                    && File.Exists(processPath))
+                    return processPath;
             }
             catch { /* repli ci-dessous */ }
-            return Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "DeskSphere.App.exe");
+            return Path.Combine(AppContext.BaseDirectory, "DeskSphere.App.exe");
         }
     }
 
