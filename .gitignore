@@ -12,5 +12,6 @@ DeskSphere.Core/artifacts/
 DeskSphere.Windows/artifacts/
 .kilo/
 .kilo2/
+.vscode/
 agents.md
 AGENTS.md
