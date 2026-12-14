@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="App_Name" xml:space="preserve"><value>DeskSphere</value></data>
+  <data name="Common_None" xml:space="preserve"><value>(ninguno)</value></data>
+  <data name="Common_NoneProfile" xml:space="preserve"><value>(sin perfil)</value></data>
+  <data name="Common_NoName" xml:space="preserve"><value>(sin nombre)</value></data>
+  <data name="Common_NoneWallpaper" xml:space="preserve"><value>(sin fondo de pantalla)</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>(error)</value></data>
+  <data name="Common_Unreadable" xml:space="preserve"><value>(ilegible)</value></data>
+  <data name="Common_Unknown" xml:space="preserve"><value>(desconocido — API pública sin ventana en primer plano utilizable)</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Common_Rename" xml:space="preserve"><value>Renombrar</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Eliminar</value></data>
+
+  <data name="Tray_Open" xml:space="preserve"><value>Abrir DeskSphere</value></data>
+  <data name="Tray_SwitchToProfile" xml:space="preserve"><value>Cambiar al perfil</value></data>
+  <data name="Tray_Quit" xml:space="preserve"><value>Salir de DeskSphere</value></data>
+  <data name="Tray_FailureTitle" xml:space="preserve"><value>DeskSphere — error</value></data>
+
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>DeskSphere ya se está ejecutando (área de notificación).</value></data>
+  <data name="App_CannotContactRunning" xml:space="preserve"><value>No se puede contactar con la instancia de DeskSphere en ejecución.</value></data>
+
+  <data name="Sidebar_ProfilesSubtitle" xml:space="preserve"><value>Perfiles de escritorio</value></data>
+  <data name="Sidebar_Spaces" xml:space="preserve"><value>Tus espacios</value></data>
+  <data name="Tooltip_NewProfile" xml:space="preserve"><value>Nuevo perfil</value></data>
+  <data name="Tooltip_SwitchProfile" xml:space="preserve"><value>Cambiar a este perfil</value></data>
+  <data name="Tooltip_DeleteProfile" xml:space="preserve"><value>Eliminar perfil</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>Listo.</value></data>
+
+  <data name="Tab_Profile" xml:space="preserve"><value>Perfil</value></data>
+  <data name="Tab_Icons" xml:space="preserve"><value>Iconos</value></data>
+  <data name="Tab_Wallpapers" xml:space="preserve"><value>Fondos de pantalla</value></data>
+  <data name="Tab_State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Tab_Settings" xml:space="preserve"><value>Ajustes</value></data>
+
+  <data name="Profile_InfoHeading" xml:space="preserve"><value>Información del perfil</value></data>
+  <data name="Profile_Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Profile_SlugHint" xml:space="preserve"><value>Slug (derivado automáticamente del nombre)</value></data>
+  <data name="Profile_FolderLabel" xml:space="preserve"><value>Carpeta de datos del perfil</value></data>
+  <data name="Profile_FolderNote" xml:space="preserve"><value>Tu carpeta de Escritorio de Windows sigue siendo tuya: la visibilidad de iconos por perfil se hace por staging de archivos (pestaña «Iconos»).</value></data>
+  <data name="Profile_Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Profile_Note" xml:space="preserve"><value>Nota: el nombre determina automáticamente la carpeta de datos del perfil. Las posiciones de los iconos se memorizan en cada cambio y se reaplican al perfil.</value></data>
+  <data name="Profile_NewName" xml:space="preserve"><value>Nuevo escritorio</value></data>
+
+  <data name="Vd_LinkIntro" xml:space="preserve"><value>Vincula tus perfiles de DeskSphere a los escritorios virtuales de Windows 11.</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>Sin escritorio virtual de Windows vinculado. Usa el botón «Vincular / crear el escritorio virtual de Windows» para crear uno (tipo WorkTop).</value></data>
+  <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>Escritorio virtual de Windows vinculado{0}: {1}</value></data>
+  <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value> («{0}»)</value></data>
+  <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>Sin perfil seleccionado en la barra lateral.</value></data>
+  <data name="VdMapping_HeadingFormat" xml:space="preserve"><value>Escritorio virtual — perfil «{0}»</value></data>
+  <data name="VdMapping_NoneLinked" xml:space="preserve"><value>Sin escritorio virtual vinculado a este perfil.</value></data>
+  <data name="VdMapping_CurrentSuffix" xml:space="preserve"><value> — actual</value></data>
+  <data name="VdMapping_CreateHeading" xml:space="preserve"><value>Crear un escritorio virtual vinculado</value></data>
+  <data name="VdMapping_CreateButtonFormat" xml:space="preserve"><value>Crear un escritorio virtual vinculado a «{0}»</value></data>
+  <data name="VdSync_ModeGuidLink" xml:space="preserve"><value>enlace GUID</value></data>
+  <data name="VdSync_ModePosition" xml:space="preserve"><value>posición</value></data>
+
+  <data name="Icons_Intro" xml:space="preserve"><value>Elige los iconos mostrados para el perfil seleccionado. Los iconos «públicos» nunca se mueven.</value></data>
+  <data name="Icons_Scan" xml:space="preserve"><value>Escanear el escritorio</value></data>
+  <data name="Icons_ToggleTooltip" xml:space="preserve"><value>Mostrar u ocultar el icono</value></data>
+  <data name="Icons_ProfileInfoFormat" xml:space="preserve"><value>Iconos modificados: «{0}» — perfil activo: «{1}».</value></data>
+  <data name="Icons_CatalogEmpty" xml:space="preserve"><value>Catálogo vacío: haz clic en «Escanear el escritorio».</value></data>
+  <data name="Icons_KnownForFormat" xml:space="preserve"><value>{0} iconos conocidos para «{1}».</value></data>
+  <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>Se aplicará al cambiar a este perfil.</value></data>
+  <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value> (posiciones en restauración)</value></data>
+  <data name="Icons_IncompleteFormat" xml:space="preserve"><value>Cambio incompleto: {0}</value></data>
+
+  <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>Elige el fondo de pantalla mostrado para el perfil seleccionado.</value></data>
+  <data name="Wallpaper_Current" xml:space="preserve"><value>Fondo de pantalla actual</value></data>
+  <data name="Wallpaper_NoneForProfile" xml:space="preserve"><value>Sin fondo de pantalla definido para este perfil.</value></data>
+  <data name="Wallpaper_PreviewFailed" xml:space="preserve"><value>No se puede mostrar la vista previa.</value></data>
+  <data name="Tooltip_AddWallpaper" xml:space="preserve"><value>Añadir un fondo de pantalla desde el equipo</value></data>
+  <data name="Wallpaper_AvailableHeading" xml:space="preserve"><value>Fondos de pantalla disponibles</value></data>
+  <data name="Wallpaper_CatalogHint" xml:space="preserve"><value>Haz clic en una miniatura para aplicarla inmediatamente al perfil seleccionado.</value></data>
+  <data name="Tooltip_WallpaperOptions" xml:space="preserve"><value>Opciones del fondo de pantalla</value></data>
+  <data name="Wallpaper_FileLabel" xml:space="preserve"><value>Archivo de fondo de pantalla</value></data>
+  <data name="Wallpaper_GlobalNote" xml:space="preserve"><value>Windows tiene un único fondo de pantalla global: DeskSphere reaplica el del perfil en cada cambio. Campo vacío = se reaplica el fondo original.</value></data>
+  <data name="Wallpaper_Browse" xml:space="preserve"><value>Examinar…</value></data>
+  <data name="Wallpaper_RenamePromptLabel" xml:space="preserve"><value>Nuevo nombre del fondo de pantalla (sin extensión):</value></data>
+  <data name="Wallpaper_RenameTitle" xml:space="preserve"><value>Renombrar fondo de pantalla</value></data>
+
+  <data name="Dialog_ChooseWallpaper" xml:space="preserve"><value>Elegir un fondo de pantalla</value></data>
+  <data name="Dialog_ImageFilter" xml:space="preserve"><value>Imágenes (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Dialog_BackupTitle" xml:space="preserve"><value>Copiar la base de datos de DeskSphere</value></data>
+  <data name="Dialog_InvalidChars" xml:space="preserve"><value>Caracteres no permitidos en un nombre de archivo: &lt; &gt; : " / \ | ? *</value></data>
+  <data name="Dialog_WallpaperExistsFormat" xml:space="preserve"><value>Ya existe un fondo de pantalla llamado «{0}» en el catálogo.</value></data>
+  <data name="Dialog_FileExistsFormat" xml:space="preserve"><value>Ya existe un archivo llamado «{0}» en esta carpeta.</value></data>
+  <data name="Dialog_DeleteWallpaperConfirmFormat" xml:space="preserve"><value>¿Eliminar el fondo de pantalla «{0}»? El archivo y su miniatura se eliminarán definitivamente.</value></data>
+
+  <data name="State_Intro" xml:space="preserve"><value>Información técnica y registro de operaciones.</value></data>
+  <data name="State_Refresh" xml:space="preserve"><value>Actualizar estado</value></data>
+  <data name="State_RestoreFolder" xml:space="preserve"><value>Restaurar la carpeta de Escritorio original</value></data>
+  <data name="State_BackupDb" xml:space="preserve"><value>Copiar la base (VACUUM INTO)</value></data>
+  <data name="State_FeaturesHeading" xml:space="preserve"><value>Funciones</value></data>
+  <data name="State_LogToday" xml:space="preserve"><value>Registro (hoy)</value></data>
+  <data name="State_LogEmpty" xml:space="preserve"><value>Registro vacío.</value></data>
+  <data name="State_LogHeader" xml:space="preserve"><value>Registro (limitado a las últimas 50 líneas, más reciente primero):</value></data>
+  <data name="State_UnreadableFormat" xml:space="preserve"><value>Estado ilegible: {0}</value></data>
+  <data name="State_InfoFormat" xml:space="preserve"><value>Compilación de Windows: {0} · Agente: sesión de usuario (sin admin) · Escritorio virtual actual: {1}</value></data>
+  <data name="Feature_VirtualDesktopsFormat" xml:space="preserve"><value>Escritorios virtuales: {0} — {1}</value></data>
+  <data name="Feature_IconsFormat" xml:space="preserve"><value>Iconos: {0} — {1}</value></data>
+  <data name="Feature_DesktopFolderFormat" xml:space="preserve"><value>Carpeta de Escritorio mostrada: {0}</value></data>
+  <data name="Feature_OneDriveSuffix" xml:space="preserve"><value> — bajo OneDrive KFM (conservado tal cual, solo staging de archivos)</value></data>
+  <data name="Feature_LegacyWarning" xml:space="preserve"><value>Atención: estado heredado (registro sobre una carpeta de perfil) — reparado en el próximo inicio/cambio, Explorer se reiniciará una vez.</value></data>
+  <data name="Feature_RegistryOriginal" xml:space="preserve"><value>Registro de Escritorio: carpeta original conservada (visibilidad por staging de archivos).</value></data>
+
+  <data name="Settings_Intro" xml:space="preserve"><value>Personaliza la apariencia de DeskSphere.</value></data>
+  <data name="Theme_Heading" xml:space="preserve"><value>Modo de visualización</value></data>
+  <data name="Theme_Description" xml:space="preserve"><value>Elige cómo se adapta DeskSphere a tu entorno.</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Oscuro</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Claro</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Sistema</value></data>
+  <data name="Accent_Heading" xml:space="preserve"><value>Color de acento</value></data>
+  <data name="Accent_Description" xml:space="preserve"><value>Un tono común para acciones y elementos seleccionados.</value></data>
+  <data name="Accent_Indigo" xml:space="preserve"><value>Índigo</value></data>
+  <data name="Accent_Blue" xml:space="preserve"><value>Azul</value></data>
+  <data name="Accent_Emerald" xml:space="preserve"><value>Esmeralda</value></data>
+  <data name="Accent_Pink" xml:space="preserve"><value>Rosa</value></data>
+  <data name="Accent_Orange" xml:space="preserve"><value>Naranja</value></data>
+  <data name="Accent_Violet" xml:space="preserve"><value>Violeta</value></data>
+  <data name="Bundles_Heading" xml:space="preserve"><value>Paletas</value></data>
+  <data name="Bundles_Description" xml:space="preserve"><value>Aplica una combinación de colores armonizada.</value></data>
+  <data name="Bundle_Classic" xml:space="preserve"><value>Clásico</value></data>
+  <data name="Bundles_Note" xml:space="preserve"><value>Las paletas aplican un conjunto coherente de colores en toda la aplicación (fondo, paneles, bordes, texto, acento).</value></data>
+  <data name="Language_Heading" xml:space="preserve"><value>Idioma</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>Elige el idioma de la interfaz. El cambio es inmediato, sin reiniciar.</value></data>
+  <data name="Integration_Heading" xml:space="preserve"><value>Integración con Windows</value></data>
+  <data name="Integration_Description" xml:space="preserve"><value>Botón en la barra de título de todas las ventanas para enviar la ventana activa a otro escritorio virtual.</value></data>
+  <data name="Integration_TitleBarLabel" xml:space="preserve"><value>Botón en la barra de título de todas las ventanas</value></data>
+  <data name="Integration_TitleBarNote" xml:space="preserve"><value>Un botón aparece a la izquierda de Minimizar / Maximizar / Cerrar de la ventana activa: permite enviarla a otro escritorio virtual.</value></data>
+
+  <data name="TitleBar_Tooltip" xml:space="preserve"><value>Enviar esta ventana a otro escritorio virtual</value></data>
+  <data name="TitleBar_WindowTitle" xml:space="preserve"><value>DeskSphere — Enviar a otro escritorio</value></data>
+  <data name="TitleBar_AutomationName" xml:space="preserve"><value>Enviar a otro escritorio</value></data>
+  <data name="TitleBar_MenuHeading" xml:space="preserve"><value>Enviar esta ventana a…</value></data>
+  <data name="TitleBar_VdUnavailable" xml:space="preserve"><value>(escritorios virtuales no disponibles)</value></data>
+  <data name="TitleBar_DesktopFormat" xml:space="preserve"><value>Escritorio {0}</value></data>
+  <data name="TitleBar_CurrentFormat" xml:space="preserve"><value>{0} (actual)</value></data>
+
+  <data name="Widget_WebViewUnavailableFormat" xml:space="preserve"><value>WebView2 no disponible: {0}</value></data>
+  <data name="Widget_WebView2InstallHint" xml:space="preserve"><value>Instala el runtime Evergreen Microsoft Edge WebView2.</value></data>
+
+  <data name="SendTo_ProfileNotFoundFormat" xml:space="preserve"><value>Perfil no encontrado («{0}»): el acceso directo «Enviar a» puede estar obsoleto — reinicia DeskSphere para regenerarlo.</value></data>
+  <data name="SendTo_ItemNotFoundFormat" xml:space="preserve"><value>Elemento no encontrado: {0}</value></data>
+
+  <data name="Status_SelectProfile" xml:space="preserve"><value>Selecciona un perfil.</value></data>
+  <data name="Status_SelectProfileToDelete" xml:space="preserve"><value>Selecciona un perfil para eliminar.</value></data>
+  <data name="Status_SelectProfileToApply" xml:space="preserve"><value>Selecciona un perfil para aplicar.</value></data>
+  <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>Perfil «{0}» creado.</value></data>
+  <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>Perfil «{0}» eliminado definitivamente (slug y carpeta liberados).</value></data>
+  <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>Perfil eliminado, pero no se pudo borrar su carpeta de datos: {0}</value></data>
+  <data name="Status_EmptyName" xml:space="preserve"><value>El nombre no puede estar vacío.</value></data>
+  <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>No se puede renombrar la carpeta del perfil: {0} (perfil NO guardado, cambio cancelado)</value></data>
+  <data name="Status_ProfileSaveFailedFormat" xml:space="preserve"><value>No se puede guardar el perfil: {0} (cambio cancelado)</value></data>
+  <data name="Status_ProfileSavedRenamedSlugFormat" xml:space="preserve"><value>Perfil guardado (slug renombrado: {0} -&gt; {1}).</value></data>
+  <data name="Status_ProfileSaved" xml:space="preserve"><value>Perfil guardado.</value></data>
+  <data name="Status_ProfileAppliedFormat" xml:space="preserve"><value>Perfil «{0}» aplicado.</value></data>
+  <data name="Status_ProfileApplyFailedFormat" xml:space="preserve"><value>No se pudo aplicar el perfil «{0}» (ver registro).</value></data>
+  <data name="Status_ProfileSyncedFormat" xml:space="preserve"><value>Perfil «{0}» aplicado (sincronización con el escritorio virtual de Windows, {1}).</value></data>
+  <data name="Status_RestoringProfile" xml:space="preserve"><value>Restauración del perfil en curso.</value></data>
+  <data name="Status_DisableAutoArrange" xml:space="preserve"><value>Desactiva «Organizar automáticamente» para memorizar las posiciones.</value></data>
+  <data name="Status_NoIconsRead" xml:space="preserve"><value>Sin iconos leídos en el escritorio (¿Explorer no listo?).</value></data>
+  <data name="Status_LayoutCapturedFormat" xml:space="preserve"><value>Posiciones capturadas para «{0}»: {1} iconos.</value></data>
+  <data name="Status_VdAlreadyLinkedToOtherFormat" xml:space="preserve"><value> El escritorio virtual ya está vinculado a «{0}»: vínculo sin cambios.</value></data>
+  <data name="Status_VdAssociatedFormat" xml:space="preserve"><value> Escritorio virtual asociado a «{0}»: {1}.</value></data>
+  <data name="Status_IconsCaptureFailedFormat" xml:space="preserve"><value>Error al capturar los iconos: {0}</value></data>
+  <data name="Status_SwitchToProfileFirst" xml:space="preserve"><value>Cambia primero a este perfil.</value></data>
+  <data name="Status_NoLayoutCaptured" xml:space="preserve"><value>Sin diseño capturado para este perfil.</value></data>
+  <data name="Status_IconsRestoredFormat" xml:space="preserve"><value>Iconos restaurados: {0}/{1} colocados.</value></data>
+  <data name="Status_VdUnavailableFormat" xml:space="preserve"><value>Escritorios virtuales internos no disponibles en esta compilación: {0}</value></data>
+  <data name="Status_VdAlreadyLinkedRenamedFormat" xml:space="preserve"><value>Escritorio virtual ya vinculado ({0}, renombrado a «{1}»).</value></data>
+  <data name="Status_VdAlreadyLinkedNoRenameFormat" xml:space="preserve"><value>Escritorio virtual ya vinculado ({0}, renombrado no compatible con esta compilación).</value></data>
+  <data name="Status_VdCreatedLinkedFormat" xml:space="preserve"><value>Escritorio virtual de Windows creado y vinculado: {0}. Cambia a este perfil para llegar allí.</value></data>
+  <data name="Status_VdCreatedLinkedNamedFormat" xml:space="preserve"><value>Escritorio virtual de Windows creado y vinculado: {0} (llamado «{1}»). Cambia a este perfil para llegar allí.</value></data>
+  <data name="Status_VdCreateRefusedManualFormat" xml:space="preserve"><value>Creación de escritorio virtual rechazada ({0}): solo cambio manual en esta compilación.</value></data>
+  <data name="Status_CannotCreateOnBuildFormat" xml:space="preserve"><value>No se puede crear en esta compilación: {0}</value></data>
+  <data name="Status_VdCreateRefusedForFormat" xml:space="preserve"><value>Creación de escritorio virtual rechazada para «{0}» ({1}).</value></data>
+  <data name="Status_VdCreatedLinkedToFormat" xml:space="preserve"><value>Escritorio virtual creado y vinculado a «{0}».</value></data>
+  <data name="Status_VdCreatedLinkedToNamedFormat" xml:space="preserve"><value>Escritorio virtual creado y vinculado a «{0}» (llamado «{1}»).</value></data>
+  <data name="Status_IconsCatalogScannedFormat" xml:space="preserve"><value>Catálogo escaneado: {0} iconos conocidos.</value></data>
+  <data name="Status_NoOriginalFolderSaved" xml:space="preserve"><value>Sin carpeta de Escritorio original guardada.</value></data>
+  <data name="Status_RestoreRefused" xml:space="preserve"><value>Restauración rechazada (ver registro).</value></data>
+  <data name="Status_OriginalRestoredFormat" xml:space="preserve"><value>Escritorio original restaurado: {0} ({1} icono(s) fuera de los stashs). Lanza un perfil para reaplicar su selección de iconos.</value></data>
+  <data name="Status_RestoreFailedFormat" xml:space="preserve"><value>La restauración falló: {0}</value></data>
+  <data name="Status_DbSavedFormat" xml:space="preserve"><value>Base copiada: {0}</value></data>
+  <data name="Status_HiddenToTray" xml:space="preserve"><value>DeskSphere sigue en el área de notificación. Sal desde el menú del tray.</value></data>
+  <data name="Status_WallpaperAlreadyInCatalog" xml:space="preserve"><value>Este fondo de pantalla ya está en el catálogo.</value></data>
+  <data name="Status_WallpaperAddedFormat" xml:space="preserve"><value>Fondo de pantalla «{0}» añadido.</value></data>
+  <data name="Status_WallpaperAddFailedFormat" xml:space="preserve"><value>No se puede añadir el fondo de pantalla: {0}</value></data>
+  <data name="Status_RenameFailedFormat" xml:space="preserve"><value>El renombrado falló: {0}</value></data>
+  <data name="Status_WallpaperRenamedFormat" xml:space="preserve"><value>Fondo de pantalla renombrado a «{0}».</value></data>
+  <data name="Status_DeleteFailedFormat" xml:space="preserve"><value>La eliminación falló: {0}</value></data>
+  <data name="Status_WallpaperDeletedFormat" xml:space="preserve"><value>Fondo de pantalla «{0}» eliminado.</value></data>
+  <data name="Status_WallpaperApplyFailedFormat" xml:space="preserve"><value>No se pudo aplicar el fondo de pantalla: {0}</value></data>
+  <data name="Status_WallpaperSavedApplyFailedFormat" xml:space="preserve"><value>Fondo guardado, pero su aplicación al escritorio falló: {0}</value></data>
+  <data name="Status_WallpaperAppliedToProfileFormat" xml:space="preserve"><value>Fondo de pantalla aplicado al perfil «{0}»: {1}</value></data>
+  <data name="Status_WallpaperSelectedNoProfileFormat" xml:space="preserve"><value>Fondo de pantalla seleccionado: {0} (sin perfil seleccionado)</value></data>
+</root>

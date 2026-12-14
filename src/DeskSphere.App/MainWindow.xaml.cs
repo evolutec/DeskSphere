@@ -13,7 +13,9 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using DeskSphere.App.Localization;
 using DeskSphere.Core;
+using DeskSphere.Core.Localization;
 using DeskSphere.Windows;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -95,7 +97,7 @@ public partial class MainWindow : Window
         // Icône haute résolution pour l'application (fenêtre + barre des tâches Windows)
         try
         {
-            var uri = new Uri("pack://application:,,,/Resources/test.png");
+            var uri = new Uri("pack://application:,,,/Resources/logo%20192-192.png");
             var bmp = new BitmapImage(uri);
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             this.Icon = bmp;
@@ -204,6 +206,19 @@ public partial class MainWindow : Window
         UpdateThemeButtonStates(savedTheme);
         UpdateAccentButtonStates(savedAccent);
 
+        // Langue : META (durable) > options > culture Windows
+        string? savedLang = _store.GetMeta("ui.language");
+        Loc.SetLanguage(AppCulture.Resolve(savedLang, App.Options?.Ui.Language));
+        PopulateLanguagePanel();
+        Loc.LanguageChanged += (_, _) =>
+        {
+            PopulateLanguagePanel();
+            // Flux RTL pour l'arabe (déclenché pour tout changement de langue, clic ou démarrage).
+            FlowDirection = Loc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        };
+        // Appliquer RTL au démarrage si l'arabe est déjà sélectionné
+        FlowDirection = Loc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
         string savedBundle = _store.GetMeta("ui.bundle") ?? App.Options?.Ui.Bundle ?? "Classique";
         _currentBundle = savedBundle;
         if (Bundles.ContainsKey(savedBundle)) ApplyBundle(savedBundle);
@@ -301,18 +316,18 @@ public partial class MainWindow : Window
         _selected = null;
         RefreshProfiles();
         ProfilesList.SelectedIndex = ProfilesList.Items.Count > 0 ? 0 : -1;
-        SetStatus($"Profil « {profile.Name} » supprimé définitivement (slug et dossier libérés).");
+        SetStatus(Loc.Format("Status_ProfileDeletedForeverFormat", profile.Name));
     }
 
     private void RefreshVirtualDesktopInfo()
     {
         if (_selected?.VirtualDesktopGuid is not { } g)
         {
-            VirtualDesktopInfo.Text = "Aucun bureau virtuel Windows lié. Bouton « Lier / créer le bureau virtuel Windows » pour en créer un (type WorkTop).";
+            VirtualDesktopInfo.Text = Loc.Get("VdInfo_NoneLinked");
             return;
         }
-        string name = _virtualDesktops.TryGetDesktopName(g, out string? n) && !string.IsNullOrEmpty(n) ? $" (« {n} »)" : "";
-        VirtualDesktopInfo.Text = $"Bureau virtuel Windows lié{name} : {g}";
+        string name = _virtualDesktops.TryGetDesktopName(g, out string? n) && !string.IsNullOrEmpty(n) ? Loc.Format("VdInfo_NameSuffixFormat", n) : "";
+        VirtualDesktopInfo.Text = Loc.Format("VdInfo_LinkedFormat", name, g);
     }
 
     private void NewProfile_Click(object sender, RoutedEventArgs e)
@@ -320,7 +335,7 @@ public partial class MainWindow : Window
         // Nettoie les résidus de profils supprimés précédemment (libère leurs slugs).
         _store.PurgeDeletedProfiles();
 
-        string baseName = "Nouveau bureau";
+        string baseName = Loc.Get("Profile_NewName");
         string slug = DeskPaths.Slugify(baseName);
         string candidate = slug;
         int n = 2;
@@ -340,18 +355,18 @@ public partial class MainWindow : Window
         RefreshProfiles();
         SyncSendToShortcuts();
         SelectProfileBySlug(candidate);
-        SetStatus($"Profil « {profile.Name} » créé.");
+        SetStatus(Loc.Format("Status_ProfileCreatedFormat", profile.Name));
     }
 
     private void DeleteProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is null) { SetStatus("Sélectionnez un profil à supprimer."); return; }
+        if (_selected is null) { SetStatus(Loc.Get("Status_SelectProfileToDelete")); return; }
         string name = _selected.Name;
         PurgeProfile(_selected);
         _selected = null;
         RefreshProfiles();
         ProfilesList.SelectedIndex = ProfilesList.Items.Count > 0 ? 0 : -1;
-        SetStatus($"Profil « {name} » supprimé définitivement (slug et dossier libérés).");
+        SetStatus(Loc.Format("Status_ProfileDeletedForeverFormat", name));
     }
 
     /// <summary>Supprime définitivement un profil : libère le slug, supprime le dossier de données physique et efface l'enregistrement en base.</summary>
@@ -375,7 +390,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 FileLog.Write("profile", $"Échec suppression dossier {folder} : {ex.Message}");
-                SetStatus($"Profil supprimé, mais le dossier de données n'a pas pu être supprimé : {ex.Message}");
+                SetStatus(Loc.Format("Status_ProfileDeletedFolderFailedFormat", ex.Message));
             }
         }
         // Les raccourcis « Envoyer vers » sont numérotés par position : régénérer le lot.
@@ -422,8 +437,8 @@ public partial class MainWindow : Window
     /// sur l'ancien profil — c'est ce qui « copiait » les icônes d'un profil mal renommé.</summary>
     private bool TrySaveProfile()
     {
-        if (_selected is null) { SetStatus("Sélectionnez un profil."); return false; }
-        if (string.IsNullOrWhiteSpace(ProfileNameBox.Text)) { SetStatus("Le nom ne peut pas être vide."); return false; }
+        if (_selected is null) { SetStatus(Loc.Get("Status_SelectProfile")); return false; }
+        if (string.IsNullOrWhiteSpace(ProfileNameBox.Text)) { SetStatus(Loc.Get("Status_EmptyName")); return false; }
 
         string newName = ProfileNameBox.Text.Trim();
         string newSlug = SlugForName(newName, _selected.Id, _selected.Slug);
@@ -437,7 +452,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 FileLog.Write("profile", $"Renommage {_selected.Slug} -> {newSlug} refusé : {ex.Message}");
-                SetStatus($"Renommage du dossier de profil impossible : {ex.Message} (profil NON enregistré, bascule annulée)");
+                SetStatus(Loc.Format("Status_ProfileFolderRenameFailedFormat", ex.Message));
                 return false;
             }
             string oldComputed = DeskPaths.DesktopFolderForSlug(oldSlug);
@@ -464,7 +479,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             FileLog.Write("profile", $"Enregistrement du profil {_selected.Slug} échoué : {ex.Message}");
-            SetStatus($"Enregistrement du profil impossible : {ex.Message} (bascule annulée)");
+            SetStatus(Loc.Format("Status_ProfileSaveFailedFormat", ex.Message));
             return false;
         }
         _loadedVdGuid = _selected.VirtualDesktopGuid;
@@ -478,14 +493,14 @@ public partial class MainWindow : Window
         // réparation au prochain switch/démarrage le remettra sur le dossier d'origine.)
 
         RefreshProfiles();
-        SetStatus(slugChanged ? $"Profil enregistré (slug renommé : {oldSlug} -> {newSlug})." : "Profil enregistré.");
+        SetStatus(slugChanged ? Loc.Format("Status_ProfileSavedRenamedSlugFormat", oldSlug, newSlug) : Loc.Get("Status_ProfileSaved"));
         return true;
     }
 
     private void SwitchProfile_Click(object sender, RoutedEventArgs e)
     {
         FileLog.Write("switch", $"Clic Basculer : _selected={_selected?.Name ?? "(null)"} (id={_selected?.Id ?? "(null)"})");
-        if (_selected is null) { SetStatus("Sélectionnez un profil à appliquer."); return; }
+        if (_selected is null) { SetStatus(Loc.Get("Status_SelectProfileToApply")); return; }
         // Enregistre d'abord l'état courant de l'écran (nom/wallpaper) pour ne rien perdre.
         // Échec => on s'arrête : basculer sur l'ancien profil copierait ses icônes par-dessus.
         bool saved = TrySaveProfile();
@@ -494,7 +509,7 @@ public partial class MainWindow : Window
         bool ok = _orchestrator.SwitchTo(_selected);
         FileLog.Write("switch", $"SwitchTo « {_selected.Name} » : {(ok ? "OK" : "ÉCHEC")}");
         LoadIconCatalog();
-        SetStatus(ok ? $"Profil « {_selected.Name} » appliqué." : $"Échec d'application du profil « {_selected.Name} » (voir journal).");
+        SetStatus(ok ? Loc.Format("Status_ProfileAppliedFormat", _selected.Name) : Loc.Format("Status_ProfileApplyFailedFormat", _selected.Name));
         RefreshState();
     }
 
@@ -502,8 +517,8 @@ public partial class MainWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Filter = "Images (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Tous les fichiers (*.*)|*.*",
-            Title = "Choisir un fond d'écran",
+            Filter = Loc.Get("Dialog_ImageFilter"),
+            Title = Loc.Get("Dialog_ChooseWallpaper"),
         };
         if (dlg.ShowDialog() == true) WallpaperPathBox.Text = dlg.FileName;
     }
@@ -724,9 +739,9 @@ public partial class MainWindow : Window
 
     private void SnapshotIconsForCurrentSelection()
     {
-        if (_selected is null) { SetStatus("Sélectionnez un profil."); return; }
-        if (_orchestrator.IsLayoutSettling) { SetStatus("Restauration du profil en cours."); return; }
-        if (_icons.IsAutoArrangeOn()) { SetStatus("Désactivez « Réorganiser automatiquement » pour mémoriser les positions."); return; }
+        if (_selected is null) { SetStatus(Loc.Get("Status_SelectProfile")); return; }
+        if (_orchestrator.IsLayoutSettling) { SetStatus(Loc.Get("Status_RestoringProfile")); return; }
+        if (_icons.IsAutoArrangeOn()) { SetStatus(Loc.Get("Status_DisableAutoArrange")); return; }
         try
         {
             // Ce qui est AFFICHÉ appartient au profil actif : la capture va donc au profil
@@ -734,8 +749,8 @@ public partial class MainWindow : Window
             var target = (ActiveProfileId() is { } aid ? _store.GetProfile(aid) : null) ?? _selected;
             if (target.DeletedAt is not null) target = _selected;
             int captured = CaptureLayoutTo(target, verifySet: false); // explicite : l'écran fait foi
-            if (captured == 0) { SetStatus("Aucune icône lue sur le bureau (Explorer pas prêt ?)."); return; }
-            string itemsNote = $"Positions capturées pour « {target.Name} » : {captured} icônes.";
+            if (captured == 0) { SetStatus(Loc.Get("Status_NoIconsRead")); return; }
+            string itemsNote = Loc.Format("Status_LayoutCapturedFormat", target.Name, captured);
 
             // Associer le bureau virtuel courant au profil dont les icônes sont AFFICHÉES
             // (target = profil actif), JAMAIS au profil simplement sélectionné dans la liste :
@@ -750,14 +765,14 @@ public partial class MainWindow : Window
                 if (owner is not null)
                 {
                     FileLog.Write("icons", $"Association VD ignorée : bureau {vdId} déjà lié à « {owner.Name} » (capture pour « {target.Name} »)");
-                    note = $" Bureau virtuel déjà lié à « {owner.Name} » : liaison inchangée.";
+                    note = Loc.Format("Status_VdAlreadyLinkedToOtherFormat", owner.Name);
                 }
                 else
                 {
                     target.VirtualDesktopGuid = vdId;
                     _store.UpsertProfile(target);
                     SyncSelectedVdGuid(target);
-                    note = $" Bureau virtuel associé à « {target.Name} » : {vdId}.";
+                    note = Loc.Format("Status_VdAssociatedFormat", target.Name, vdId);
                     RefreshVirtualDesktopInfo();
                 }
             }
@@ -766,37 +781,37 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Capture d'icônes échouée : {ex.Message}");
+            SetStatus(Loc.Format("Status_IconsCaptureFailedFormat", ex.Message));
         }
     }
 
     private void RestoreIcons_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is null) { SetStatus("Sélectionnez un profil."); return; }
-        if (_orchestrator.IsLayoutSettling) { SetStatus("Restauration du profil en cours."); return; }
-        if (ActiveProfileId() != _selected.Id) { SetStatus("Basculez d'abord sur ce profil."); return; }
+        if (_selected is null) { SetStatus(Loc.Get("Status_SelectProfile")); return; }
+        if (_orchestrator.IsLayoutSettling) { SetStatus(Loc.Get("Status_RestoringProfile")); return; }
+        if (ActiveProfileId() != _selected.Id) { SetStatus(Loc.Get("Status_SwitchToProfileFirst")); return; }
         var layout = _store.LoadVisibleIconLayout(_selected.Id);
-        if (layout.Count == 0) { SetStatus("Aucune disposition capturée pour ce profil."); return; }
+        if (layout.Count == 0) { SetStatus(Loc.Get("Status_NoLayoutCaptured")); return; }
         Guid? desktop = _virtualDesktops.TryGetCurrentDesktopId(out Guid current) ? current : null;
         int placed = _icons.Restore(layout, () => _orchestrator.IsLayoutSettling ||
             (desktop is Guid expected && (!_virtualDesktops.TryGetCurrentDesktopId(out Guid now) || now != expected)));
         if (placed == layout.Count) _orchestrator.AllowLayoutCapture();
         else _orchestrator.BlockLayoutCapture();
         IconInfo.Text = _icons.GetStatus().Detail;
-        SetStatus($"Icônes restaurées : {placed}/{layout.Count} replacées.");
+        SetStatus(Loc.Format("Status_IconsRestoredFormat", placed, layout.Count));
     }
 
     // ---------- Liaison bureau virtuel Windows ----------
 
     private void LinkVirtualDesktop_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is null) { SetStatus("Sélectionnez un profil."); return; }
+        if (_selected is null) { SetStatus(Loc.Get("Status_SelectProfile")); return; }
         if (!TrySaveProfile()) return; // persiste nom/wallpaper courants avant liaison (échec => abandon)
 
         var status = _virtualDesktops.GetStatus();
         if (status.State == FeatureState.Unsupported)
         {
-            SetStatus($"Bureaux virtuels internes indisponibles sur ce build : {status.Detail}");
+            SetStatus(Loc.Format("Status_VdUnavailableFormat", status.Detail));
             return;
         }
 
@@ -806,7 +821,7 @@ public partial class MainWindow : Window
             bool named = _virtualDesktops.TrySetDesktopName(existing, _selected.Name);
             RefreshVirtualDesktopInfo();
             RefreshVirtualDesktopMapping();
-            SetStatus($"Bureau virtuel déjà lié ({existing}){(named ? ", renommé « " + _selected.Name + " »" : ", renommage non supporté sur ce build")}.");
+            SetStatus(named ? Loc.Format("Status_VdAlreadyLinkedRenamedFormat", existing, _selected.Name) : Loc.Format("Status_VdAlreadyLinkedNoRenameFormat", existing));
             return;
         }
 
@@ -819,11 +834,11 @@ public partial class MainWindow : Window
             _store.Audit("virtualdesktop.linked", JsonSerializer.Serialize(new { _selected.Id, vd = created, named }));
             RefreshVirtualDesktopInfo();
             RefreshVirtualDesktopMapping();
-            SetStatus($"Bureau virtuel Windows créé et lié : {created}{(named ? $" (nommé « {_selected.Name} »)" : "")}. Basculez vers ce profil pour y arriver.");
+            SetStatus(named ? Loc.Format("Status_VdCreatedLinkedNamedFormat", created, _selected.Name) : Loc.Format("Status_VdCreatedLinkedFormat", created));
         }
         else
         {
-            SetStatus($"Création du bureau virtuel refusée ({status.State}) : bascule manuelle uniquement sur ce build.");
+            SetStatus(Loc.Format("Status_VdCreateRefusedManualFormat", status.State));
         }
     }
 
@@ -850,7 +865,7 @@ public partial class MainWindow : Window
 
             var profiles = _store.ListProfiles();
             var profile = profiles.FirstOrDefault(p => p.VirtualDesktopGuid == current);
-            string mode = "lien GUID";
+            string mode = Loc.Get("VdSync_ModeGuidLink");
             if (profile is null && PositionalSyncEnabled())
             {
                 var ids = _virtualDesktops.EnumerateDesktopIds();
@@ -858,7 +873,7 @@ public partial class MainWindow : Window
                 if (index >= 0 && index < profiles.Count && profiles[index].VirtualDesktopGuid is null)
                 {
                     profile = profiles[index];
-                    mode = "position";
+                    mode = Loc.Get("VdSync_ModePosition");
                 }
             }
             if (profile is null) return false; // bureau non lié/non positionné : on ne combat pas l'utilisateur
@@ -875,7 +890,7 @@ public partial class MainWindow : Window
                     SelectProfileBySlug(profile.Slug);
                 else
                     LoadIconCatalog();
-                SetStatus($"Profil « {profile.Name} » appliqué (synchro bureau virtuel Windows, {mode}).");
+                SetStatus(Loc.Format("Status_ProfileSyncedFormat", profile.Name, mode));
             }
             else
             {
@@ -921,7 +936,7 @@ public partial class MainWindow : Window
         {
             VdMappingPanel.Children.Add(new TextBlock
             {
-                Text = "Aucun profil sélectionné dans la sidebar.",
+                Text = Loc.Get("VdMapping_NoProfileSelected"),
                 Foreground = (Brush)this.FindResource("DsMuted"),
                 Margin = new Thickness(0, 0, 0, 6),
             });
@@ -953,7 +968,7 @@ public partial class MainWindow : Window
             var currentStack = new StackPanel();
             currentStack.Children.Add(new TextBlock
             {
-                Text = $"Bureau virtuel — profil « {_selected.Name} »",
+                Text = Loc.Format("VdMapping_HeadingFormat", _selected.Name),
                 Style = headingStyle,
                 Margin = new Thickness(0, 0, 0, 8),
             });
@@ -965,7 +980,7 @@ public partial class MainWindow : Window
             {
                 currentStack.Children.Add(new TextBlock
                 {
-                    Text = "Aucun bureau virtuel lié à ce profil.",
+                    Text = Loc.Get("VdMapping_NoneLinked"),
                     Foreground = muted,
                     Style = bodyStyle,
                     Margin = new Thickness(0, 0, 0, 4),
@@ -974,8 +989,8 @@ public partial class MainWindow : Window
             else
             {
                 Guid id = linkedId.GetValueOrDefault();
-                string nm = names.TryGetValue(id, out string? n) && n is { Length: > 0 } ? n : "(sans nom)";
-                string current = id == currentId ? " — actuel" : "";
+                string nm = names.TryGetValue(id, out string? n) && n is { Length: > 0 } ? n : Loc.Get("Common_NoName");
+                string current = id == currentId ? Loc.Get("VdMapping_CurrentSuffix") : "";
                 currentStack.Children.Add(new TextBlock
                 {
                     Text = $"« {nm} »{current}",
@@ -999,14 +1014,14 @@ public partial class MainWindow : Window
             var selectStack = new StackPanel();
             selectStack.Children.Add(new TextBlock
             {
-                Text = "Créer un bureau virtuel lié",
+                Text = Loc.Get("VdMapping_CreateHeading"),
                 Style = headingStyle,
                 Margin = new Thickness(0, 0, 0, 10),
             });
 
             var createButton = new Button
             {
-                Content = $"Créer un bureau virtuel lié à « {_selected.Name} »",
+                Content = Loc.Format("VdMapping_CreateButtonFormat", _selected.Name),
                 Tag = _selected.Id,
                 Margin = new Thickness(0, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1044,12 +1059,12 @@ public partial class MainWindow : Window
         var status = _virtualDesktops.GetStatus();
         if (status.State == FeatureState.Unsupported)
         {
-            SetStatus($"Création impossible sur ce build : {status.Detail}");
+            SetStatus(Loc.Format("Status_CannotCreateOnBuildFormat", status.Detail));
             return;
         }
         if (!_virtualDesktops.TryCreateDesktop(out Guid created))
         {
-            SetStatus($"Création du bureau virtuel refusée pour « {profile.Name} » ({status.State}).");
+            SetStatus(Loc.Format("Status_VdCreateRefusedForFormat", profile.Name, status.State));
             return;
         }
 
@@ -1058,7 +1073,7 @@ public partial class MainWindow : Window
         bool renamed = _virtualDesktops.TrySetDesktopName(created, profile.Name);
         _store.Audit("virtualdesktop.created.manual", JsonSerializer.Serialize(new { profile.Id, vd = created, renamed }));
         SyncSelectedVdGuid(profile);
-        SetStatus($"Bureau virtuel créé et lié à « {profile.Name} »{(renamed ? $" (nommé « {profile.Name} »)" : "")}.");
+        SetStatus(renamed ? Loc.Format("Status_VdCreatedLinkedToNamedFormat", profile.Name) : Loc.Format("Status_VdCreatedLinkedToFormat", profile.Name));
         RefreshVirtualDesktopMapping();
     }
 
@@ -1156,14 +1171,14 @@ public partial class MainWindow : Window
         if (_selected is null)
         {
             IconProfileInfo.Text = "";
-            IconCatalogStatus.Text = "Sélectionnez un profil.";
+            IconCatalogStatus.Text = Loc.Get("Status_SelectProfile");
             return;
         }
 
         var visibility = _store.GetIconVisibilityMap(_selected.Id);
         string? activeId = ActiveProfileId();
         var activeProfile = activeId is null ? null : _store.GetProfile(activeId);
-        IconProfileInfo.Text = $"Icônes modifiées : « {_selected.Name} » — profil actif : « {activeProfile?.Name ?? "aucun"} ».";
+        IconProfileInfo.Text = Loc.Format("Icons_ProfileInfoFormat", _selected.Name, activeProfile?.Name ?? Loc.Get("Common_None"));
 
         // Dossiers où retrouver le fichier réel de chaque entrée (pour sa vraie icône),
         // par ordre de priorité : bureau affiché, stash du profil, dossier d'origine, profils/stashs.
@@ -1196,8 +1211,8 @@ public partial class MainWindow : Window
             IconCatalogList.Items.Add(vm);
         }
         IconCatalogStatus.Text = _iconVMs.Count == 0
-            ? "Catalogue vide : cliquez « Scanner le bureau »."
-            : $"{_iconVMs.Count} icônes connues pour « {_selected.Name} ».";
+            ? Loc.Get("Icons_CatalogEmpty")
+            : Loc.Format("Icons_KnownForFormat", _iconVMs.Count, _selected.Name);
     }
 
     private void IconVm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1212,12 +1227,12 @@ public partial class MainWindow : Window
             if (isActive)
             {
                 var sync = _orchestrator.SetActiveIconVisibility(_selected, vm.ItemKey, vm.Visible);
-                IconCatalogStatus.Text = sync.Detail + " (positions en cours de restauration)";
+                IconCatalogStatus.Text = sync.Detail + Loc.Get("Icons_RestoringPositionsSuffix");
             }
             else
             {
                 _store.SetIconVisibility(_selected.Id, vm.ItemKey, vm.Visible);
-                IconCatalogStatus.Text = "Appliqué au prochain basculement vers ce profil.";
+                IconCatalogStatus.Text = Loc.Get("Icons_AppliedNextSwitch");
             }
             _store.Audit("icons.visibility", JsonSerializer.Serialize(new { _selected.Slug, vm.ItemKey, vm.Visible }));
         }
@@ -1228,7 +1243,7 @@ public partial class MainWindow : Window
             _updatingIconVisibility = true;
             try { vm.Visible = !visibility.TryGetValue(vm.ItemKey, out bool saved) || saved; }
             finally { _updatingIconVisibility = false; }
-            IconCatalogStatus.Text = $"Modification incomplète : {ex.Message}";
+            IconCatalogStatus.Text = Loc.Format("Icons_IncompleteFormat", ex.Message);
         }
     }
 
@@ -1243,9 +1258,9 @@ public partial class MainWindow : Window
         {
             var target = _store.GetProfile(request.ProfileKey);
             if (target is null)
-                return (false, $"Profil introuvable (« {request.ProfileKey} ») : le raccourci « Envoyer vers » est peut-être obsolète — relancez DeskSphere pour le régénérer.");
+                return (false, Loc.Format("SendTo_ProfileNotFoundFormat", request.ProfileKey));
             if (!File.Exists(request.SourcePath) && !Directory.Exists(request.SourcePath))
-                return (false, $"Élément introuvable : {request.SourcePath}");
+                return (false, Loc.Format("SendTo_ItemNotFoundFormat", request.SourcePath));
 
             var result = _iconVisibility.AddItemToProfile(_store, target, request.SourcePath);
 
@@ -1271,7 +1286,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             FileLog.Write("sendto", $"Ajout échoué ({request.SourcePath} -> profil {request.ProfileKey}) : {ex.Message}");
-            _tray.Notify("DeskSphere — échec", ex.Message);
+            _tray.Notify(Loc.Get("Tray_FailureTitle"), ex.Message);
             return (false, ex.Message);
         }
     }
@@ -1280,7 +1295,7 @@ public partial class MainWindow : Window
     {
         int count = _iconVisibility.ScanCatalog(_store, ActiveProfileId());
         LoadIconCatalog();
-        SetStatus($"Catalogue scanné : {count} icônes connues.");
+        SetStatus(Loc.Format("Status_IconsCatalogScannedFormat", count));
     }
 
     // ---------- Widgets / État ----------
@@ -1293,37 +1308,37 @@ public partial class MainWindow : Window
         {
             FeaturesList.Items.Clear();
             var vd = _virtualDesktops.GetStatus();
-            FeaturesList.Items.Add($"Bureaux virtuels : {vd.State} — {vd.Detail}");
+            FeaturesList.Items.Add(Loc.Format("Feature_VirtualDesktopsFormat", vd.State, vd.Detail));
             var ic = _icons.GetStatus();
-            FeaturesList.Items.Add($"Icônes : {ic.State} — {ic.Detail}");
+            FeaturesList.Items.Add(Loc.Format("Feature_IconsFormat", ic.State, ic.Detail));
             string? displayedFolder = _folders.GetCurrentDesktopFolder();
-            FeaturesList.Items.Add($"Dossier Bureau affiché : {displayedFolder ?? "(illisible)"}" +
-                (_folders.IsOneDriveManaged() ? " — sous OneDrive KFM (conservé tel quel, staging de fichiers uniquement)" : ""));
+            FeaturesList.Items.Add(Loc.Format("Feature_DesktopFolderFormat", displayedFolder ?? Loc.Get("Common_Unreadable")) +
+                (_folders.IsOneDriveManaged() ? Loc.Get("Feature_OneDriveSuffix") : ""));
             FeaturesList.Items.Add(DesktopFolderService.IsDeskSphereProfileFolder(displayedFolder)
-                ? "Attention : état legacy (registre sur un dossier de profil) — réparé au prochain démarrage/switch, Explorer redémarrera une fois."
-                : "Registre Bureau : dossier d'origine conservé (visibilité par staging de fichiers).");
+                ? Loc.Get("Feature_LegacyWarning")
+                : Loc.Get("Feature_RegistryOriginal"));
 
             string vdCurrent = _virtualDesktops.TryGetCurrentDesktopId(out Guid id)
                 ? id.ToString()
-                : "(inconnu — API publique sans fenêtre au premier plan exploitable)";
-            StateInfo.Text = $"Build Windows : {_virtualDesktops.Build} · Agent : session utilisateur (sans admin) · Bureau virtuel courant : {vdCurrent}";
+                : Loc.Get("Common_Unknown");
+            StateInfo.Text = Loc.Format("State_InfoFormat", _virtualDesktops.Build, vdCurrent);
 
             string logFile = Path.Combine(DeskPaths.LogsDir, $"desksphere-{DateTime.Now:yyyyMMdd}.log");
             if (File.Exists(logFile))
             {
                 var lines = File.ReadAllLines(logFile);
                 var last50 = lines.Skip(Math.Max(0, lines.Length - 50)).Reverse().ToArray();
-                LogBox.Text = $"Journal (limité aux 50 dernières lignes, plus récent en haut) :\n" + string.Join("\n", last50);
+                LogBox.Text = Loc.Get("State_LogHeader") + "\n" + string.Join("\n", last50);
                 LogBox.ScrollToHome();
             }
             else
             {
-                LogBox.Text = "Journal vide.";
+                LogBox.Text = Loc.Get("State_LogEmpty");
             }
         }
         catch (Exception ex)
         {
-            StateInfo.Text = $"État illisible : {ex.Message}";
+            StateInfo.Text = Loc.Format("State_UnreadableFormat", ex.Message);
         }
     }
 
@@ -1332,7 +1347,7 @@ public partial class MainWindow : Window
         string? original = _store.GetMeta("desktopFolder.beforeFirstSwitch");
         if (string.IsNullOrWhiteSpace(original))
         {
-            SetStatus("Aucun dossier Bureau d'origine sauvegardé.");
+            SetStatus(Loc.Get("Status_NoOriginalFolderSaved"));
             return;
         }
 
@@ -1346,7 +1361,7 @@ public partial class MainWindow : Window
             {
                 if (!_folders.TrySetDesktopFolder(original, force: true))
                 {
-                    SetStatus("Restauration refusée (voir journal).");
+                    SetStatus(Loc.Get("Status_RestoreRefused"));
                     RefreshState();
                     return;
                 }
@@ -1362,12 +1377,11 @@ public partial class MainWindow : Window
             _store.Audit("folder.restored", JsonSerializer.Serialize(new { original, restored, registryFixed }));
             if (registryFixed) DesktopFolderService.RestartExplorer();
             _iconVisibility.ScanCatalog(_store, null);
-            SetStatus($"Bureau d'origine restauré : {original} ({restored} icône(s) sortie(s) des stashs). " +
-                      "Relancez un profil pour réappliquer sa sélection d'icônes.");
+            SetStatus(Loc.Format("Status_OriginalRestoredFormat", original, restored));
         }
         catch (Exception ex)
         {
-            SetStatus($"Restauration échouée : {ex.Message}");
+            SetStatus(Loc.Format("Status_RestoreFailedFormat", ex.Message));
             FileLog.Write("folder", $"Restauration d'origine échouée : {ex.Message}");
         }
         RefreshState();
@@ -1379,11 +1393,11 @@ public partial class MainWindow : Window
         {
             Filter = "Base SQLite (*.db)|*.db",
             FileName = $"desksphere-backup-{DateTime.Now:yyyyMMdd-HHmm}.db",
-            Title = "Sauvegarder la base DeskSphere",
+            Title = Loc.Get("Dialog_BackupTitle"),
         };
         if (dlg.ShowDialog() != true) return;
         _store.BackupTo(dlg.FileName);
-        SetStatus($"Base sauvegardée : {dlg.FileName}");
+        SetStatus(Loc.Format("Status_DbSavedFormat", dlg.FileName));
     }
 
     // ---------- Divers ----------
@@ -1638,6 +1652,30 @@ public partial class MainWindow : Window
         SetBundleButtonStyle(BtnBundleAurora, activeKey == "Aurora");
     }
 
+    private void PopulateLanguagePanel()
+    {
+        LanguagePanel.Children.Clear();
+        foreach (var (code, nativeName) in AppCulture.Supported)
+        {
+            var btn = new RadioButton
+            {
+                Content = nativeName,
+                GroupName = "LanguageGroup",
+                IsChecked = string.Equals(Loc.Current, code, StringComparison.Ordinal),
+                Margin = new Thickness(4, 0, 4, 0),
+                FontSize = 13,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            btn.Checked += (s, e) =>
+            {
+                Loc.SetLanguage(code);
+                // Persister la préférence (META « ui.language », relue au démarrage avant les options)
+                _store.SetMeta("ui.language", code);
+            };
+            LanguagePanel.Children.Add(btn);
+        }
+    }
+
     private void SetBundleButtonStyle(Button? button, bool active)
     {
         if (button is null) return;
@@ -1851,7 +1889,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
-            SetStatus("DeskSphere continue en zone de notification. Quitter via le menu du tray.");
+            SetStatus(Loc.Get("Status_HiddenToTray"));
             FileLog.Write("window", "Fenêtre masquée (Hide) — processus reste en vie dans le tray");
             return;
         }
@@ -1947,8 +1985,8 @@ public partial class MainWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choisir un fond d'écran",
-            Filter = "Images (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Tous les fichiers (*.*)|*.*",
+            Title = Loc.Get("Dialog_ChooseWallpaper"),
+            Filter = Loc.Get("Dialog_ImageFilter"),
             Multiselect = false
         };
         if (dlg.ShowDialog() != true) return;
@@ -1960,7 +1998,7 @@ public partial class MainWindow : Window
             // Déjà dans le catalogue (même chemin) : rien à faire.
             if (AvailableWallpapers.Any(w => string.Equals(w.FullPath, dlg.FileName, StringComparison.OrdinalIgnoreCase)))
             {
-                SetStatus("Ce fond d'écran est déjà dans le catalogue.");
+                SetStatus(Loc.Get("Status_WallpaperAlreadyInCatalog"));
                 return;
             }
 
@@ -2000,12 +2038,12 @@ public partial class MainWindow : Window
 
             PreloadWallpaperThumbnail(item);
             RefreshWallpaperBadge();
-            SetStatus($"Fond d'écran « {item.DisplayName} » ajouté.");
+            SetStatus(Loc.Format("Status_WallpaperAddedFormat", item.DisplayName));
             FileLog.Write("wallpapers", $"Ajout utilisateur : {dest}");
         }
         catch (Exception ex)
         {
-            SetStatus($"Ajout du fond d'écran impossible : {ex.Message}");
+            SetStatus(Loc.Format("Status_WallpaperAddFailedFormat", ex.Message));
             FileLog.Write("wallpapers", $"Ajout échoué ({dlg.FileName}) : {ex.Message}");
         }
     }
@@ -2017,11 +2055,11 @@ public partial class MainWindow : Window
         if (sender is not Button btn || btn.Tag is not WallpaperItem item) return;
 
         var menu = new ContextMenu();
-        var rename = new MenuItem { Header = "Renommer" };
+        var rename = new MenuItem { Header = Loc.Get("Common_Rename") };
         rename.Click += (_, _) => RenameWallpaper(item);
         menu.Items.Add(rename);
         menu.Items.Add(new Separator());
-        var delete = new MenuItem { Header = "Supprimer" };
+        var delete = new MenuItem { Header = Loc.Get("Common_Delete") };
         if (TryFindResource("DsDanger") is System.Windows.Media.Brush dangerBrush)
             delete.Foreground = dangerBrush;
         delete.Click += (_, _) => DeleteWallpaper(item);
@@ -2037,16 +2075,16 @@ public partial class MainWindow : Window
         var box = new TextBox { Text = currentName, MinWidth = 320 };
         if (TryFindResource("Ds.Input.Text") is Style textStyle) box.Style = textStyle;
 
-        var ok = new Button { Content = "Renommer", IsDefault = true, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(14, 6, 14, 6) };
+        var ok = new Button { Content = Loc.Get("Common_Rename"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(14, 6, 14, 6) };
         if (TryFindResource("Ds.Button.Primary") is Style primaryStyle) ok.Style = primaryStyle;
-        var cancel = new Button { Content = "Annuler", IsCancel = true, Padding = new Thickness(14, 6, 14, 6) };
+        var cancel = new Button { Content = Loc.Get("Common_Cancel"), IsCancel = true, Padding = new Thickness(14, 6, 14, 6) };
         if (TryFindResource("Ds.Button.Secondary") is Style secondaryStyle) cancel.Style = secondaryStyle;
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         buttons.Children.Add(cancel);
         buttons.Children.Add(ok);
 
-        var label = new TextBlock { Text = "Nouveau nom du fond d'écran (sans l'extension) :", Margin = new Thickness(0, 0, 0, 8) };
+        var label = new TextBlock { Text = Loc.Get("Wallpaper_RenamePromptLabel"), Margin = new Thickness(0, 0, 0, 8) };
         if (TryFindResource("DsForeground") is System.Windows.Media.Brush fg) label.Foreground = fg;
 
         var panel = new StackPanel { Margin = new Thickness(18) };
@@ -2056,7 +2094,7 @@ public partial class MainWindow : Window
 
         var win = new Window
         {
-            Title = "Renommer le fond d'écran",
+            Title = Loc.Get("Wallpaper_RenameTitle"),
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ResizeMode = ResizeMode.NoResize,
@@ -2087,25 +2125,25 @@ public partial class MainWindow : Window
             newName = input.Trim().TrimEnd('.', ' ');
             if (newName.Length == 0)
             {
-                MessageBox.Show("Le nom ne peut pas être vide.", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.Get("Status_EmptyName"), Loc.Get("App_Name"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 continue;
             }
             if (newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             {
-                MessageBox.Show("Caractères interdits dans un nom de fichier : < > : \" / \\ | ? *", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.Get("Dialog_InvalidChars"), Loc.Get("App_Name"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 continue;
             }
             if (string.Equals(newName, item.DisplayName, StringComparison.Ordinal))
                 return; // inchangé
             if (AvailableWallpapers.Any(w => !ReferenceEquals(w, item) && string.Equals(w.DisplayName, newName, StringComparison.OrdinalIgnoreCase)))
             {
-                MessageBox.Show($"Un fond d'écran nommé « {newName} » existe déjà dans le catalogue.", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.Format("Dialog_WallpaperExistsFormat", newName), Loc.Get("App_Name"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 continue;
             }
             string destCheck = Path.Combine(dir, newName + ext);
             if (!string.Equals(destCheck, oldPath, StringComparison.OrdinalIgnoreCase) && File.Exists(destCheck))
             {
-                MessageBox.Show($"Un fichier « {newName + ext} » existe déjà dans ce dossier.", "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.Format("Dialog_FileExistsFormat", newName + ext), Loc.Get("App_Name"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 continue;
             }
             break;
@@ -2129,7 +2167,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Renommage impossible : {ex.Message}");
+            SetStatus(Loc.Format("Status_RenameFailedFormat", ex.Message));
             FileLog.Write("wallpapers", $"Renommage échoué ({oldPath} → {dest}) : {ex.Message}");
             return;
         }
@@ -2165,15 +2203,15 @@ public partial class MainWindow : Window
 
         PreloadWallpaperThumbnail(item);
         RefreshWallpaperBadge();
-        SetStatus($"Fond d'écran renommé en « {newName} ».");
+        SetStatus(Loc.Format("Status_WallpaperRenamedFormat", newName));
         FileLog.Write("wallpapers", $"Renommage : {oldPath} → {dest}");
     }
 
     private void DeleteWallpaper(WallpaperItem item)
     {
         var confirm = MessageBox.Show(
-            $"Supprimer le fond d'écran « {item.DisplayName} » ?\nLe fichier et sa miniature seront définitivement supprimés.",
-            "DeskSphere", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            Loc.Format("Dialog_DeleteWallpaperConfirmFormat", item.DisplayName),
+            Loc.Get("App_Name"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
 
         try
@@ -2182,7 +2220,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus($"Suppression impossible : {ex.Message}");
+            SetStatus(Loc.Format("Status_DeleteFailedFormat", ex.Message));
             return;
         }
 
@@ -2203,7 +2241,7 @@ public partial class MainWindow : Window
         if (wasSelectedProfile) _selected!.WallpaperPath = null;
 
         RefreshWallpaperBadge();
-        SetStatus($"Fond d'écran « {item.DisplayName} » supprimé.");
+        SetStatus(Loc.Format("Status_WallpaperDeletedFormat", item.DisplayName));
         FileLog.Write("wallpapers", $"Suppression : {item.FullPath}");
     }
 
@@ -2222,7 +2260,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 FileLog.Write("wallpapers", $"Échec persistance fond d'écran pour « {_selected.Name} » : {ex.Message}");
-                SetStatus($"Échec d'application du fond d'écran : {ex.Message}");
+                SetStatus(Loc.Format("Status_WallpaperApplyFailedFormat", ex.Message));
                 return;
             }
             _store.Audit("wallpaper.applied", JsonSerializer.Serialize(new { _selected.Id, _selected.Slug, path }));
@@ -2230,14 +2268,14 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 FileLog.Write("wallpapers", $"Échec application fond d'écran « {path} » : {ex.Message}");
-                SetStatus($"Fond enregistré mais application sur le bureau échouée : {ex.Message}");
+                SetStatus(Loc.Format("Status_WallpaperSavedApplyFailedFormat", ex.Message));
                 return;
             }
-            SetStatus($"Fond d'écran appliqué au profil « {_selected.Name} » : {Path.GetFileName(path)}");
+            SetStatus(Loc.Format("Status_WallpaperAppliedToProfileFormat", _selected.Name, Path.GetFileName(path)));
         }
         else
         {
-            SetStatus($"Fond d'écran sélectionné : {Path.GetFileName(path)} (aucun profil sélectionné)");
+            SetStatus(Loc.Format("Status_WallpaperSelectedNoProfileFormat", Path.GetFileName(path)));
         }
         FileLog.Write("wallpapers", $"Appliqué : {path}");
 
@@ -2263,7 +2301,7 @@ public partial class MainWindow : Window
         if (_selected is null)
         {
             CurrentWallpaperImage.Source = null;
-            CurrentWallpaperName.Text = "(aucun profil)";
+            CurrentWallpaperName.Text = Loc.Get("Common_NoneProfile");
             CurrentWallpaperInfo.Text = "";
             return;
         }
@@ -2272,8 +2310,8 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
             CurrentWallpaperImage.Source = null;
-            CurrentWallpaperName.Text = "(aucun fond d'écran)";
-            CurrentWallpaperInfo.Text = "Aucun fond d'écran défini pour ce profil.";
+            CurrentWallpaperName.Text = Loc.Get("Common_NoneWallpaper");
+            CurrentWallpaperInfo.Text = Loc.Get("Wallpaper_NoneForProfile");
             return;
         }
 
@@ -2290,8 +2328,8 @@ public partial class MainWindow : Window
         catch
         {
             CurrentWallpaperImage.Source = null;
-            CurrentWallpaperName.Text = "(erreur)";
-            CurrentWallpaperInfo.Text = "Impossible d'afficher l'aperçu.";
+            CurrentWallpaperName.Text = Loc.Get("Common_Error");
+            CurrentWallpaperInfo.Text = Loc.Get("Wallpaper_PreviewFailed");
         }
     }
 }

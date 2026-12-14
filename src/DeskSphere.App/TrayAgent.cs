@@ -4,8 +4,10 @@ using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using DeskSphere.App.Localization;
 using DeskSphere.Core;
 using Forms = System.Windows.Forms;
+using FormsNative = System.Windows.Forms.NativeWindow;
 
 namespace DeskSphere.App;
 
@@ -16,6 +18,7 @@ namespace DeskSphere.App;
 public sealed class TrayAgent : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
+    private readonly TaskbarCreatedListener _taskbarListener;
     private readonly Func<IReadOnlyList<DesktopProfile>> _profiles;
     private readonly Action<DesktopProfile> _switchTo;
     private readonly Action _showWindow;
@@ -54,25 +57,43 @@ public sealed class TrayAgent : IDisposable
         {
             if (e.Button == Forms.MouseButtons.Left && e.Clicks == 2) _showWindow();
         };
+
+        // Si Explorer redémarre (ou après une veille/réveil qui le relance), l'icône de zone
+        // de notification disparaît : Windows diffuse alors « TaskbarCreated » et on se réinscrit.
+        _taskbarListener = new TaskbarCreatedListener();
+        _taskbarListener.TaskbarCreated += RebuildTrayIcon;
     }
 
     private void RebuildMenu(Forms.ContextMenuStrip menu)
     {
         menu.Items.Clear();
-        menu.Items.Add("Ouvrir DeskSphere", null, (_, _) => _showWindow());
+        menu.Items.Add(Loc.Get("Tray_Open"), null, (_, _) => _showWindow());
 
-        var switchMenu = new Forms.ToolStripMenuItem("Basculer vers le profil");
+        var switchMenu = new Forms.ToolStripMenuItem(Loc.Get("Tray_SwitchToProfile"));
         foreach (var profile in _profiles())
         {
             var captured = profile;
             switchMenu.DropDownItems.Add(captured.Name, null, (_, _) => _switchTo(captured));
         }
         if (switchMenu.DropDownItems.Count == 0)
-            switchMenu.DropDownItems.Add("(aucun profil)", null, null);
+            switchMenu.DropDownItems.Add(Loc.Get("Common_NoneProfile"), null, null);
         menu.Items.Add(switchMenu);
 
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Quitter DeskSphere", null, (_, _) => _exitApp());
+        menu.Items.Add(Loc.Get("Tray_Quit"), null, (_, _) => _exitApp());
+    }
+
+    private void RebuildTrayIcon()
+    {
+        // Ré-inscription de l'icône après redémarrage d'Explorer (« TaskbarCreated ») :
+        // basculer Visible force la ré-enregistrement auprès de la nouvelle barre des tâches.
+        try
+        {
+            _icon.Visible = false;
+            _icon.Visible = true;
+            FileLog.Write("tray", "Icône de zone de notification ré-inscrite (TaskbarCreated)");
+        }
+        catch { /* bulle/icône indisponible : le journal garde la trace */ }
     }
 
     public void Notify(string title, string message)
@@ -86,7 +107,7 @@ public sealed class TrayAgent : IDisposable
     {
         try
         {
-            var uri = new Uri("pack://application:,,,/Resources/test.png");
+            var uri = new Uri("pack://application:,,,/Resources/icon.png");
             var streamInfo = Application.GetResourceStream(uri);
             if (streamInfo == null || streamInfo.Stream == null)
                 return SystemIcons.Application;
@@ -107,8 +128,40 @@ public sealed class TrayAgent : IDisposable
 
     public void Dispose()
     {
+        _taskbarListener.TaskbarCreated -= RebuildTrayIcon;
+        _taskbarListener.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
+    }
+
+    /// <summary>
+    /// Fenêtre native cachée qui écoute le message diffusé « TaskbarCreated » par Windows
+    /// quand la barre des tâches est (re)créée (démarrage, redémarrage d'Explorer, sortie de veille).
+    /// </summary>
+    private sealed class TaskbarCreatedListener : FormsNative, IDisposable
+    {
+        private static readonly uint TaskbarCreatedMessage = RegisterWindowMessage("TaskbarCreated");
+
+        public event Action? TaskbarCreated;
+
+        public TaskbarCreatedListener() => CreateHandle(new Forms.CreateParams());
+
+        public void Dispose()
+        {
+            TaskbarCreated = null;
+            DestroyHandle();
+            GC.SuppressFinalize(this);
+        }
+
+        protected override void WndProc(ref Forms.Message m)
+        {
+            if (m.Msg == TaskbarCreatedMessage)
+                TaskbarCreated?.Invoke();
+            base.WndProc(ref m);
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint RegisterWindowMessage(string lpString);
     }
 
     /// <summary>

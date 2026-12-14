@@ -27,6 +27,10 @@ public sealed class UiOptions
     public string Theme { get; set; } = "Dark";
     public string Accent { get; set; } = "#6366F1";
     public string Bundle { get; set; } = "Classique";
+
+    /// <summary>Langue d'interface par défaut (vide = détecter depuis Windows). Code : fr, en, es, zh-Hans, ar.
+    /// La préférence enregistrée dans l'UI (META « ui.language ») prime sur cette valeur.</summary>
+    public string Language { get; set; } = "";
 }
 
 public sealed class ServiceOptions

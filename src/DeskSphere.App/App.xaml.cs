@@ -2,9 +2,11 @@ using System;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using DeskSphere.App.Localization;
 using DeskSphere.Core;
 using DeskSphere.Core.Configuration;
 using DeskSphere.Core.DependencyInjection;
+using DeskSphere.Core.Localization;
 using DeskSphere.Windows.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -67,14 +69,14 @@ public partial class App : Application
                 else
                 {
                     FileLog.Write("sendto", $"Forward --add-to-profile échoué : {sendError}");
-                    MessageBox.Show($"Impossible de contacter DeskSphere en cours d'exécution.\n\n{sendError}",
-                        "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(Loc.Get("App_CannotContactRunning"), Loc.Get("App_Name"),
+                        MessageBoxButton.OK, MessageBoxImage.Error);
                 }
                 Shutdown();
                 return;
             }
-            MessageBox.Show("DeskSphere est déjà en cours d'exécution (zone de notification).",
-                "DeskSphere", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Loc.Get("App_AlreadyRunning"), Loc.Get("App_Name"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -91,6 +93,16 @@ public partial class App : Application
         Services = services.BuildServiceProvider();
         Options = Services.GetRequiredService<DeskSphereOptions>();
         FileLog.Configure(Options.Logging.RetentionDays);
+
+        // Langue d'interface : préférence META (durable) > options Ui.Language > culture Windows.
+        // Appliquée avant l'affichage de MainWindow (StartupUri) pour que la langue soit immédiate.
+        var store = Services.GetRequiredService<DeskStore>();
+        var storedLang = store.GetMeta("ui.language");
+        Loc.SetLanguage(AppCulture.Resolve(storedLang, Options.Ui.Language));
+        Loc.LanguageChanged += (_, _) =>
+        {
+            store.SetMeta("ui.language", Loc.Current);
+        };
 
         // Autorun par utilisateur au premier lancement (HKCU, sans admin).
         EnableAutoStart();
@@ -123,8 +135,12 @@ public partial class App : Application
                 ?? Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
                     @"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
             if (key is null) return;
-            string exe = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? "";
-            if (exe.Length > 0 && key.GetValue("DeskSphere") is null)
+            // Environment.ProcessPath : chemin réel de l'exe, y compris en publication single-file
+            // (Assembly.Location y est vide). On réécrit toujours la valeur : après un déplacement
+            // ou une réinstallation, l'ancien chemin de dev ne doit pas survivre au redémarrage.
+            string exe = Environment.ProcessPath
+                ?? System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? "";
+            if (exe.Length > 0)
                 key.SetValue("DeskSphere", $"\"{exe}\"");
         }
         catch { /* autorun best-effort : échec silencieux journalisé ailleurs si nécessaire */ }

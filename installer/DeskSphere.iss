@@ -2,6 +2,9 @@
 ; Produit : dist\DeskSphere-Setup-<version>.exe (installation par utilisateur, sans admin).
 ; Compilation : ISCC.exe /DAppVersion=<version> installer\DeskSphere.iss
 ; Fichiers attendus : ..\dist\app (application publiée) et ..\dist\service (service publié).
+; Langues : fr/en/es/ar viennent de l'installation Inno Setup ; le chinois simplifié
+; (absent du pack par défaut) est vendorié dans Languages\ChineseSimplified.isl
+; (fichier officiel Inno Setup 6.5+, projet jrsoftware/issrc).
 
 #define MyAppName "DeskSphere"
 #define MyAppPublisher "DeskSphere"
@@ -30,12 +33,17 @@ OutputBaseFilename=DeskSphere-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; Icône des fenêtres de l'installateur : logo DeskSphere multi-tailles (généré depuis le logo 192).
+SetupIconFile=..\src\DeskSphere.App\Resources\DeskSphere.ico
 UninstallDisplayName={#MyAppName}
-UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayIcon=..\src\DeskSphere.App\Resources\DeskSphere.ico
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "chinesesimplified"; MessagesFile: "Languages\ChineseSimplified.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

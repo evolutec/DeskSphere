@@ -25,6 +25,7 @@ public static class DeskSphereOptionsLoader
         if (string.IsNullOrWhiteSpace(options.Ui.Theme)) options.Ui.Theme = "Dark";
         if (string.IsNullOrWhiteSpace(options.Ui.Accent)) options.Ui.Accent = "#6366F1";
         if (string.IsNullOrWhiteSpace(options.Ui.Bundle)) options.Ui.Bundle = "Classique";
+        options.Ui.Language = options.Ui.Language?.Trim() ?? "";
         // Le binder transforme un JSON null en chaîne vide pour les string : normaliser ici.
         if (string.IsNullOrWhiteSpace(options.Paths.DatabaseFile)) options.Paths.DatabaseFile = null;
         return options;

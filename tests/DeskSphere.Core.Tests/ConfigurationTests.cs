@@ -26,6 +26,7 @@ public sealed class ConfigurationTests : IDisposable
         Assert.Equal("Dark", options.Ui.Theme);
         Assert.Equal("#6366F1", options.Ui.Accent);
         Assert.Equal("Classique", options.Ui.Bundle);
+        Assert.Equal("", options.Ui.Language); // vide = détecter depuis Windows
         Assert.Equal("DeskSphere.Service", options.Service.PipeName);
         Assert.Null(options.Paths.DatabaseFile);
     }
@@ -48,6 +49,15 @@ public sealed class ConfigurationTests : IDisposable
             """{ "DeskSphere": { "Logging": { "RetentionDays": 0 } } }""");
         var options = DeskSphereOptionsLoader.Load(_dir);
         Assert.Equal(7, options.Logging.RetentionDays);
+    }
+
+    [Fact]
+    public void Load_WithAppsettings_BindsLanguage()
+    {
+        File.WriteAllText(Path.Combine(_dir, "appsettings.json"),
+            """{ "DeskSphere": { "Ui": { "Language": " es-ES " } } }""");
+        var options = DeskSphereOptionsLoader.Load(_dir);
+        Assert.Equal("es-ES", options.Ui.Language); // trim du loader, normalisation par AppCulture
     }
 
     [Fact]

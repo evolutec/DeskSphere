@@ -10,14 +10,15 @@
     <LangVersion>12</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- Icône de l'exe (barre des tâches, raccourcis, zone de notification) : multi-tailles générée depuis le logo 192. -->
+    <ApplicationIcon>Resources\DeskSphere.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DeskSphere.Core\DeskSphere.Core.csproj" />
     <ProjectReference Include="..\DeskSphere.Windows\DeskSphere.Windows.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
-    <Resource Include="Assets\logo.png" />
-    <Resource Include="Resources\test.png" />
+    <Resource Include="Resources\icon.png" />
     <Resource Include="Resources\logo 192-192.png" />
     <Resource Include="Resources\logo 72-72.png" />
     <Resource Include="Resources\logo 48-48.png" />

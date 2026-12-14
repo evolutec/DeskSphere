@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="App_Name" xml:space="preserve"><value>DeskSphere</value></data>
+  <data name="Common_None" xml:space="preserve"><value>（无）</value></data>
+  <data name="Common_NoneProfile" xml:space="preserve"><value>（无配置文件）</value></data>
+  <data name="Common_NoName" xml:space="preserve"><value>（未命名）</value></data>
+  <data name="Common_NoneWallpaper" xml:space="preserve"><value>（无壁纸）</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>（错误）</value></data>
+  <data name="Common_Unreadable" xml:space="preserve"><value>（无法读取）</value></data>
+  <data name="Common_Unknown" xml:space="preserve"><value>（未知 — 公共 API 无可用的前台窗口）</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Common_Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>删除</value></data>
+
+  <data name="Tray_Open" xml:space="preserve"><value>打开 DeskSphere</value></data>
+  <data name="Tray_SwitchToProfile" xml:space="preserve"><value>切换到配置文件</value></data>
+  <data name="Tray_Quit" xml:space="preserve"><value>退出 DeskSphere</value></data>
+  <data name="Tray_FailureTitle" xml:space="preserve"><value>DeskSphere — 失败</value></data>
+
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>DeskSphere 已在运行（通知区域）。</value></data>
+  <data name="App_CannotContactRunning" xml:space="preserve"><value>无法联系正在运行的 DeskSphere 实例。</value></data>
+
+  <data name="Sidebar_ProfilesSubtitle" xml:space="preserve"><value>桌面配置文件</value></data>
+  <data name="Sidebar_Spaces" xml:space="preserve"><value>你的空间</value></data>
+  <data name="Tooltip_NewProfile" xml:space="preserve"><value>新建配置文件</value></data>
+  <data name="Tooltip_SwitchProfile" xml:space="preserve"><value>切换到此配置文件</value></data>
+  <data name="Tooltip_DeleteProfile" xml:space="preserve"><value>删除配置文件</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>就绪。</value></data>
+
+  <data name="Tab_Profile" xml:space="preserve"><value>配置文件</value></data>
+  <data name="Tab_Icons" xml:space="preserve"><value>图标</value></data>
+  <data name="Tab_Wallpapers" xml:space="preserve"><value>壁纸</value></data>
+  <data name="Tab_State" xml:space="preserve"><value>状态</value></data>
+  <data name="Tab_Settings" xml:space="preserve"><value>设置</value></data>
+
+  <data name="Profile_InfoHeading" xml:space="preserve"><value>配置文件信息</value></data>
+  <data name="Profile_Name" xml:space="preserve"><value>名称</value></data>
+  <data name="Profile_SlugHint" xml:space="preserve"><value>Slug（根据名称自动生成）</value></data>
+  <data name="Profile_FolderLabel" xml:space="preserve"><value>配置文件数据文件夹</value></data>
+  <data name="Profile_FolderNote" xml:space="preserve"><value>Windows 桌面文件夹仍属于你：按配置文件显示图标是通过文件暂存实现的（“图标”选项卡）。</value></data>
+  <data name="Profile_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Profile_Note" xml:space="preserve"><value>注意：名称会自动决定配置文件数据文件夹。每次切换时都会记住图标位置，并重新应用到配置文件。</value></data>
+  <data name="Profile_NewName" xml:space="preserve"><value>新桌面</value></data>
+
+  <data name="Vd_LinkIntro" xml:space="preserve"><value>将 DeskSphere 配置文件与 Windows 11 虚拟桌面关联。</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>未关联 Windows 虚拟桌面。使用“关联 / 创建 Windows 虚拟桌面”按钮创建（WorkTop 类型）。</value></data>
+  <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>已关联的 Windows 虚拟桌面{0}：{1}</value></data>
+  <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value>（“{0}”）</value></data>
+  <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>侧栏中未选择任何配置文件。</value></data>
+  <data name="VdMapping_HeadingFormat" xml:space="preserve"><value>虚拟桌面 — 配置文件“{0}”</value></data>
+  <data name="VdMapping_NoneLinked" xml:space="preserve"><value>尚未将任何虚拟桌面关联到此配置文件。</value></data>
+  <data name="VdMapping_CurrentSuffix" xml:space="preserve"><value> — 当前</value></data>
+  <data name="VdMapping_CreateHeading" xml:space="preserve"><value>创建已关联的虚拟桌面</value></data>
+  <data name="VdMapping_CreateButtonFormat" xml:space="preserve"><value>创建与“{0}”关联的虚拟桌面</value></data>
+  <data name="VdSync_ModeGuidLink" xml:space="preserve"><value>GUID 关联</value></data>
+  <data name="VdSync_ModePosition" xml:space="preserve"><value>按位置</value></data>
+
+  <data name="Icons_Intro" xml:space="preserve"><value>选择为所选配置文件显示的图标。“公共”图标永远不会被移动。</value></data>
+  <data name="Icons_Scan" xml:space="preserve"><value>扫描桌面</value></data>
+  <data name="Icons_ToggleTooltip" xml:space="preserve"><value>显示或隐藏图标</value></data>
+  <data name="Icons_ProfileInfoFormat" xml:space="preserve"><value>已修改的图标：“{0}” — 当前配置文件：“{1}”。</value></data>
+  <data name="Icons_CatalogEmpty" xml:space="preserve"><value>目录为空：请点击“扫描桌面”。</value></data>
+  <data name="Icons_KnownForFormat" xml:space="preserve"><value>“{1}”有 {0} 个已知图标。</value></data>
+  <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>下次切换到此配置文件时应用。</value></data>
+  <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value>（正在恢复位置）</value></data>
+  <data name="Icons_IncompleteFormat" xml:space="preserve"><value>修改不完整：{0}</value></data>
+
+  <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>选择要为所选配置文件显示的壁纸。</value></data>
+  <data name="Wallpaper_Current" xml:space="preserve"><value>当前壁纸</value></data>
+  <data name="Wallpaper_NoneForProfile" xml:space="preserve"><value>此配置文件未设置壁纸。</value></data>
+  <data name="Wallpaper_PreviewFailed" xml:space="preserve"><value>无法显示预览。</value></data>
+  <data name="Tooltip_AddWallpaper" xml:space="preserve"><value>从电脑添加壁纸</value></data>
+  <data name="Wallpaper_AvailableHeading" xml:space="preserve"><value>可用壁纸</value></data>
+  <data name="Wallpaper_CatalogHint" xml:space="preserve"><value>点击缩略图可立即应用到所选配置文件。</value></data>
+  <data name="Tooltip_WallpaperOptions" xml:space="preserve"><value>壁纸选项</value></data>
+  <data name="Wallpaper_FileLabel" xml:space="preserve"><value>壁纸文件</value></data>
+  <data name="Wallpaper_GlobalNote" xml:space="preserve"><value>Windows 只有一个全局壁纸：DeskSphere 每次切换都会重新应用配置文件的壁纸。字段为空 = 重新应用原始壁纸。</value></data>
+  <data name="Wallpaper_Browse" xml:space="preserve"><value>浏览…</value></data>
+  <data name="Wallpaper_RenamePromptLabel" xml:space="preserve"><value>新的壁纸名称（不含扩展名）：</value></data>
+  <data name="Wallpaper_RenameTitle" xml:space="preserve"><value>重命名壁纸</value></data>
+
+  <data name="Dialog_ChooseWallpaper" xml:space="preserve"><value>选择壁纸</value></data>
+  <data name="Dialog_ImageFilter" xml:space="preserve"><value>图片 (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|所有文件 (*.*)|*.*</value></data>
+  <data name="Dialog_BackupTitle" xml:space="preserve"><value>备份 DeskSphere 数据库</value></data>
+  <data name="Dialog_InvalidChars" xml:space="preserve"><value>文件名中不允许使用以下字符：&lt; &gt; : " / \ | ? *</value></data>
+  <data name="Dialog_WallpaperExistsFormat" xml:space="preserve"><value>目录中已存在名为“{0}”的壁纸。</value></data>
+  <data name="Dialog_FileExistsFormat" xml:space="preserve"><value>此文件夹中已存在文件“{0}”。</value></data>
+  <data name="Dialog_DeleteWallpaperConfirmFormat" xml:space="preserve"><value>删除壁纸“{0}”？文件及其缩略图将被永久删除。</value></data>
+
+  <data name="State_Intro" xml:space="preserve"><value>技术信息和操作日志。</value></data>
+  <data name="State_Refresh" xml:space="preserve"><value>刷新状态</value></data>
+  <data name="State_RestoreFolder" xml:space="preserve"><value>还原原始桌面文件夹</value></data>
+  <data name="State_BackupDb" xml:space="preserve"><value>备份数据库（VACUUM INTO）</value></data>
+  <data name="State_FeaturesHeading" xml:space="preserve"><value>功能</value></data>
+  <data name="State_LogToday" xml:space="preserve"><value>日志（今天）</value></data>
+  <data name="State_LogEmpty" xml:space="preserve"><value>日志为空。</value></data>
+  <data name="State_LogHeader" xml:space="preserve"><value>日志（仅显示最近 50 行，最新在最上方）：</value></data>
+  <data name="State_UnreadableFormat" xml:space="preserve"><value>无法读取状态：{0}</value></data>
+  <data name="State_InfoFormat" xml:space="preserve"><value>Windows 版本：{0} · Agent：用户会话（无管理员）· 当前虚拟桌面：{1}</value></data>
+  <data name="Feature_VirtualDesktopsFormat" xml:space="preserve"><value>虚拟桌面：{0} — {1}</value></data>
+  <data name="Feature_IconsFormat" xml:space="preserve"><value>图标：{0} — {1}</value></data>
+  <data name="Feature_DesktopFolderFormat" xml:space="preserve"><value>当前显示的桌面文件夹：{0}</value></data>
+  <data name="Feature_OneDriveSuffix" xml:space="preserve"><value> — 位于 OneDrive KFM 下（保持原样，仅使用文件暂存）</value></data>
+  <data name="Feature_LegacyWarning" xml:space="preserve"><value>警告：旧状态（注册表指向配置文件文件夹）— 将在下次启动/切换时修复，Explorer 将重启一次。</value></data>
+  <data name="Feature_RegistryOriginal" xml:space="preserve"><value>桌面注册表：保留原始文件夹（通过文件暂存控制可见性）。</value></data>
+
+  <data name="Settings_Intro" xml:space="preserve"><value>自定义 DeskSphere 的外观。</value></data>
+  <data name="Theme_Heading" xml:space="preserve"><value>显示模式</value></data>
+  <data name="Theme_Description" xml:space="preserve"><value>选择 DeskSphere 如何适应你的环境。</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Accent_Heading" xml:space="preserve"><value>强调色</value></data>
+  <data name="Accent_Description" xml:space="preserve"><value>操作和选中元素共用的色调。</value></data>
+  <data name="Accent_Indigo" xml:space="preserve"><value>靛蓝</value></data>
+  <data name="Accent_Blue" xml:space="preserve"><value>蓝色</value></data>
+  <data name="Accent_Emerald" xml:space="preserve"><value>祖母绿</value></data>
+  <data name="Accent_Pink" xml:space="preserve"><value>粉色</value></data>
+  <data name="Accent_Orange" xml:space="preserve"><value>橙色</value></data>
+  <data name="Accent_Violet" xml:space="preserve"><value>紫色</value></data>
+  <data name="Bundles_Heading" xml:space="preserve"><value>配色方案</value></data>
+  <data name="Bundles_Description" xml:space="preserve"><value>应用一组和谐的配色。</value></data>
+  <data name="Bundle_Classic" xml:space="preserve"><value>经典</value></data>
+  <data name="Bundles_Note" xml:space="preserve"><value>配色方案会在整个应用中应用一致的颜色（背景、面板、边框、文本、强调色）。</value></data>
+  <data name="Language_Heading" xml:space="preserve"><value>语言</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>请选择界面语言。更改立即生效，无需重启。</value></data>
+  <data name="Integration_Heading" xml:space="preserve"><value>Windows 集成</value></data>
+  <data name="Integration_Description" xml:space="preserve"><value>所有窗口标题栏中的按钮，可将活动窗口发送到另一个虚拟桌面。</value></data>
+  <data name="Integration_TitleBarLabel" xml:space="preserve"><value>所有窗口标题栏中的按钮</value></data>
+  <data name="Integration_TitleBarNote" xml:space="preserve"><value>活动窗口的“最小化 / 最大化 / 关闭”左侧会出现一个按钮：可将窗口发送到另一个虚拟桌面。</value></data>
+
+  <data name="TitleBar_Tooltip" xml:space="preserve"><value>将此窗口发送到另一个虚拟桌面</value></data>
+  <data name="TitleBar_WindowTitle" xml:space="preserve"><value>DeskSphere — 发送到另一个桌面</value></data>
+  <data name="TitleBar_AutomationName" xml:space="preserve"><value>发送到另一个桌面</value></data>
+  <data name="TitleBar_MenuHeading" xml:space="preserve"><value>将此窗口发送到…</value></data>
+  <data name="TitleBar_VdUnavailable" xml:space="preserve"><value>（虚拟桌面不可用）</value></data>
+  <data name="TitleBar_DesktopFormat" xml:space="preserve"><value>桌面 {0}</value></data>
+  <data name="TitleBar_CurrentFormat" xml:space="preserve"><value>{0}（当前）</value></data>
+
+  <data name="Widget_WebViewUnavailableFormat" xml:space="preserve"><value>WebView2 不可用：{0}</value></data>
+  <data name="Widget_WebView2InstallHint" xml:space="preserve"><value>请安装 Microsoft Edge WebView2 Evergreen 运行时。</value></data>
+
+  <data name="SendTo_ProfileNotFoundFormat" xml:space="preserve"><value>找不到配置文件（“{0}”）：“发送到”快捷方式可能已过期 — 请重启 DeskSphere 以重新生成。</value></data>
+  <data name="SendTo_ItemNotFoundFormat" xml:space="preserve"><value>找不到元素：{0}</value></data>
+
+  <data name="Status_SelectProfile" xml:space="preserve"><value>请选择一个配置文件。</value></data>
+  <data name="Status_SelectProfileToDelete" xml:space="preserve"><value>请选择要删除的配置文件。</value></data>
+  <data name="Status_SelectProfileToApply" xml:space="preserve"><value>请选择要应用的配置文件。</value></data>
+  <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>已创建配置文件“{0}”。</value></data>
+  <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>已永久删除配置文件“{0}”（slug 和文件夹已释放）。</value></data>
+  <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>配置文件已删除，但其数据文件夹无法删除：{0}</value></data>
+  <data name="Status_EmptyName" xml:space="preserve"><value>名称不能为空。</value></data>
+  <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>无法重命名配置文件文件夹：{0}（未保存配置文件，已取消切换）</value></data>
+  <data name="Status_ProfileSaveFailedFormat" xml:space="preserve"><value>无法保存配置文件：{0}（已取消切换）</value></data>
+  <data name="Status_ProfileSavedRenamedSlugFormat" xml:space="preserve"><value>已保存配置文件（slug 已重命名：{0} -&gt; {1}）。</value></data>
+  <data name="Status_ProfileSaved" xml:space="preserve"><value>已保存配置文件。</value></data>
+  <data name="Status_ProfileAppliedFormat" xml:space="preserve"><value>已应用配置文件“{0}”。</value></data>
+  <data name="Status_ProfileApplyFailedFormat" xml:space="preserve"><value>无法应用配置文件“{0}”（见日志）。</value></data>
+  <data name="Status_ProfileSyncedFormat" xml:space="preserve"><value>已应用配置文件“{0}”（Windows 虚拟桌面同步，{1}）。</value></data>
+  <data name="Status_RestoringProfile" xml:space="preserve"><value>正在还原配置文件。</value></data>
+  <data name="Status_DisableAutoArrange" xml:space="preserve"><value>关闭“自动排列图标”以记住位置。</value></data>
+  <data name="Status_NoIconsRead" xml:space="preserve"><value>桌面上未读取到图标（Explorer 尚未就绪？）。</value></data>
+  <data name="Status_LayoutCapturedFormat" xml:space="preserve"><value>已为“{0}”捕获位置：{1} 个图标。</value></data>
+  <data name="Status_VdAlreadyLinkedToOtherFormat" xml:space="preserve"><value> 虚拟桌面已与“{0}”关联：关联保持不变。</value></data>
+  <data name="Status_VdAssociatedFormat" xml:space="preserve"><value> 已将虚拟桌面与“{0}”关联：{1}。</value></data>
+  <data name="Status_IconsCaptureFailedFormat" xml:space="preserve"><value>图标捕获失败：{0}</value></data>
+  <data name="Status_SwitchToProfileFirst" xml:space="preserve"><value>请先切换到此配置文件。</value></data>
+  <data name="Status_NoLayoutCaptured" xml:space="preserve"><value>此配置文件尚未捕获布局。</value></data>
+  <data name="Status_IconsRestoredFormat" xml:space="preserve"><value>已还原图标：已放置 {0}/{1}。</value></data>
+  <data name="Status_VdUnavailableFormat" xml:space="preserve"><value>此版本上内部虚拟桌面不可用：{0}</value></data>
+  <data name="Status_VdAlreadyLinkedRenamedFormat" xml:space="preserve"><value>虚拟桌面已关联（{0}，已重命名为“{1}”）。</value></data>
+  <data name="Status_VdAlreadyLinkedNoRenameFormat" xml:space="preserve"><value>虚拟桌面已关联（{0}，此版本不支持重命名）。</value></data>
+  <data name="Status_VdCreatedLinkedFormat" xml:space="preserve"><value>已创建并关联 Windows 虚拟桌面：{0}。切换到此配置文件即可到达。</value></data>
+  <data name="Status_VdCreatedLinkedNamedFormat" xml:space="preserve"><value>已创建并关联 Windows 虚拟桌面：{0}（命名为“{1}”）。切换到此配置文件即可到达。</value></data>
+  <data name="Status_VdCreateRefusedManualFormat" xml:space="preserve"><value>拒绝创建虚拟桌面（{0}）：此版本仅支持手动切换。</value></data>
+  <data name="Status_CannotCreateOnBuildFormat" xml:space="preserve"><value>此版本无法创建：{0}</value></data>
+  <data name="Status_VdCreateRefusedForFormat" xml:space="preserve"><value>拒绝为“{0}”创建虚拟桌面（{1}）。</value></data>
+  <data name="Status_VdCreatedLinkedToFormat" xml:space="preserve"><value>已创建虚拟桌面并将其与“{0}”关联。</value></data>
+  <data name="Status_VdCreatedLinkedToNamedFormat" xml:space="preserve"><value>已创建虚拟桌面并将其与“{0}”关联（命名为“{1}”）。</value></data>
+  <data name="Status_IconsCatalogScannedFormat" xml:space="preserve"><value>已扫描目录：{0} 个已知图标。</value></data>
+  <data name="Status_NoOriginalFolderSaved" xml:space="preserve"><value>尚未保存原始桌面文件夹。</value></data>
+  <data name="Status_RestoreRefused" xml:space="preserve"><value>拒绝还原（见日志）。</value></data>
+  <data name="Status_OriginalRestoredFormat" xml:space="preserve"><value>已还原原始桌面：{0}（已从暂存区移出 {1} 个图标）。启动一个配置文件以重新应用其图标选择。</value></data>
+  <data name="Status_RestoreFailedFormat" xml:space="preserve"><value>还原失败：{0}</value></data>
+  <data name="Status_DbSavedFormat" xml:space="preserve"><value>已备份数据库：{0}</value></data>
+  <data name="Status_HiddenToTray" xml:space="preserve"><value>DeskSphere 继续在通知区域运行。通过托盘菜单退出。</value></data>
+  <data name="Status_WallpaperAlreadyInCatalog" xml:space="preserve"><value>此壁纸已在目录中。</value></data>
+  <data name="Status_WallpaperAddedFormat" xml:space="preserve"><value>已添加壁纸“{0}”。</value></data>
+  <data name="Status_WallpaperAddFailedFormat" xml:space="preserve"><value>无法添加壁纸：{0}</value></data>
+  <data name="Status_RenameFailedFormat" xml:space="preserve"><value>重命名失败：{0}</value></data>
+  <data name="Status_WallpaperRenamedFormat" xml:space="preserve"><value>壁纸已重命名为“{0}”。</value></data>
+  <data name="Status_DeleteFailedFormat" xml:space="preserve"><value>删除失败：{0}</value></data>
+  <data name="Status_WallpaperDeletedFormat" xml:space="preserve"><value>已删除壁纸“{0}”。</value></data>
+  <data name="Status_WallpaperApplyFailedFormat" xml:space="preserve"><value>无法应用壁纸：{0}</value></data>
+  <data name="Status_WallpaperSavedApplyFailedFormat" xml:space="preserve"><value>壁纸已保存，但应用到桌面失败：{0}</value></data>
+  <data name="Status_WallpaperAppliedToProfileFormat" xml:space="preserve"><value>已将壁纸应用到配置文件“{0}”：{1}</value></data>
+  <data name="Status_WallpaperSelectedNoProfileFormat" xml:space="preserve"><value>已选择壁纸：{0}（未选择任何配置文件）</value></data>
+</root>

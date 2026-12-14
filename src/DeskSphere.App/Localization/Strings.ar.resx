@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="App_Name" xml:space="preserve"><value>DeskSphere</value></data>
+  <data name="Common_None" xml:space="preserve"><value>(لا شيء)</value></data>
+  <data name="Common_NoneProfile" xml:space="preserve"><value>(لا ملف تعريف)</value></data>
+  <data name="Common_NoName" xml:space="preserve"><value>(بدون اسم)</value></data>
+  <data name="Common_NoneWallpaper" xml:space="preserve"><value>(لا خلفية)</value></data>
+  <data name="Common_Error" xml:space="preserve"><value>(خطأ)</value></data>
+  <data name="Common_Unreadable" xml:space="preserve"><value>(غير مقروء)</value></data>
+  <data name="Common_Unknown" xml:space="preserve"><value>(غير معروف — واجهة برمجة عامة بدون نافذة أمامية قابلة للاستخدام)</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Common_Rename" xml:space="preserve"><value>إعادة تسمية</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>حذف</value></data>
+
+  <data name="Tray_Open" xml:space="preserve"><value>فتح DeskSphere</value></data>
+  <data name="Tray_SwitchToProfile" xml:space="preserve"><value>التبديل إلى ملف تعريف</value></data>
+  <data name="Tray_Quit" xml:space="preserve"><value>إنهاء DeskSphere</value></data>
+  <data name="Tray_FailureTitle" xml:space="preserve"><value>DeskSphere — فشل</value></data>
+
+  <data name="App_AlreadyRunning" xml:space="preserve"><value>يعمل DeskSphere بالفعل (منطقة الإشعارات).</value></data>
+  <data name="App_CannotContactRunning" xml:space="preserve"><value>تعذّر الاتصال بنسخة DeskSphere العاملة.</value></data>
+
+  <data name="Sidebar_ProfilesSubtitle" xml:space="preserve"><value>ملفات تعريف سطح المكتب</value></data>
+  <data name="Sidebar_Spaces" xml:space="preserve"><value>مساحاتك</value></data>
+  <data name="Tooltip_NewProfile" xml:space="preserve"><value>ملف تعريف جديد</value></data>
+  <data name="Tooltip_SwitchProfile" xml:space="preserve"><value>التبديل إلى هذا الملف</value></data>
+  <data name="Tooltip_DeleteProfile" xml:space="preserve"><value>حذف الملف</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>جاهز.</value></data>
+
+  <data name="Tab_Profile" xml:space="preserve"><value>الملف</value></data>
+  <data name="Tab_Icons" xml:space="preserve"><value>الأيقونات</value></data>
+  <data name="Tab_Wallpapers" xml:space="preserve"><value>الخلفيات</value></data>
+  <data name="Tab_State" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Tab_Settings" xml:space="preserve"><value>الإعدادات</value></data>
+
+  <data name="Profile_InfoHeading" xml:space="preserve"><value>معلومات الملف</value></data>
+  <data name="Profile_Name" xml:space="preserve"><value>الاسم</value></data>
+  <data name="Profile_SlugHint" xml:space="preserve"><value>المعرّف المختصر (يُشتق تلقائيًا من الاسم)</value></data>
+  <data name="Profile_FolderLabel" xml:space="preserve"><value>مجلد بيانات الملف</value></data>
+  <data name="Profile_FolderNote" xml:space="preserve"><value>يبقى مجلد سطح مكتب Windows ملكك: تتم رؤية الأيقونات لكل ملف عبر تجهيز الملفات (تبويب «الأيقونات»).</value></data>
+  <data name="Profile_Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Profile_Note" xml:space="preserve"><value>ملاحظة: الاسم يحدّد تلقائيًا مجلد بيانات الملف. تُحفظ مواضع الأيقونات عند كل تبديل وتُعاد إلى الملف.</value></data>
+  <data name="Profile_NewName" xml:space="preserve"><value>سطح مكتب جديد</value></data>
+
+  <data name="Vd_LinkIntro" xml:space="preserve"><value>اربط ملفات DeskSphere بسطوح مكتب Windows 11 الافتراضية.</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>لا سطح مكتب افتراضي مربوط. استخدم زر «ربط / إنشاء سطح المكتب الافتراضي» لإنشاء واحد (نوع WorkTop).</value></data>
+  <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>سطح المكتب الافتراضي المربوط{0}: {1}</value></data>
+  <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value> («{0}»)</value></data>
+  <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>لم يُختر أي ملف في الشريط الجانبي.</value></data>
+  <data name="VdMapping_HeadingFormat" xml:space="preserve"><value>سطح افتراضي — الملف «{0}»</value></data>
+  <data name="VdMapping_NoneLinked" xml:space="preserve"><value>لا سطح افتراضي مربوط بهذا الملف.</value></data>
+  <data name="VdMapping_CurrentSuffix" xml:space="preserve"><value> — الحالي</value></data>
+  <data name="VdMapping_CreateHeading" xml:space="preserve"><value>إنشاء سطح افتراضي مربوط</value></data>
+  <data name="VdMapping_CreateButtonFormat" xml:space="preserve"><value>إنشاء سطح افتراضي مربوط بـ«{0}»</value></data>
+  <data name="VdSync_ModeGuidLink" xml:space="preserve"><value>رابط GUID</value></data>
+  <data name="VdSync_ModePosition" xml:space="preserve"><value>الموضع</value></data>
+
+  <data name="Icons_Intro" xml:space="preserve"><value>اختر الأيقونات المعروضة للملف المختار. أيقونات «العامة» لا تُنقل أبدًا.</value></data>
+  <data name="Icons_Scan" xml:space="preserve"><value>مسح سطح المكتب</value></data>
+  <data name="Icons_ToggleTooltip" xml:space="preserve"><value>إظهار أو إخفاء الأيقونة</value></data>
+  <data name="Icons_ProfileInfoFormat" xml:space="preserve"><value>الأيقونات المعدّلة: «{0}» — الملف النشط: «{1}».</value></data>
+  <data name="Icons_CatalogEmpty" xml:space="preserve"><value>الكتالوج فارغ: انقر «مسح سطح المكتب».</value></data>
+  <data name="Icons_KnownForFormat" xml:space="preserve"><value>{0} أيقونة معروفة لـ«{1}».</value></data>
+  <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>يُطبَّق عند التبديل التالي إلى هذا الملف.</value></data>
+  <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value> (المواضع قيد الاستعادة)</value></data>
+  <data name="Icons_IncompleteFormat" xml:space="preserve"><value>تعديل غير مكتمل: {0}</value></data>
+
+  <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>اختر الخلفية المعروضة للملف المختار.</value></data>
+  <data name="Wallpaper_Current" xml:space="preserve"><value>الخلفية الحالية</value></data>
+  <data name="Wallpaper_NoneForProfile" xml:space="preserve"><value>لا خلفية محددة لهذا الملف.</value></data>
+  <data name="Wallpaper_PreviewFailed" xml:space="preserve"><value>تعذّر عرض المعاينة.</value></data>
+  <data name="Tooltip_AddWallpaper" xml:space="preserve"><value>إضافة خلفية من الحاسوب</value></data>
+  <data name="Wallpaper_AvailableHeading" xml:space="preserve"><value>الخلفيات المتوفرة</value></data>
+  <data name="Wallpaper_CatalogHint" xml:space="preserve"><value>انقر صورة مصغرة لتطبيقها فورًا على الملف المختار.</value></data>
+  <data name="Tooltip_WallpaperOptions" xml:space="preserve"><value>خيارات الخلفية</value></data>
+  <data name="Wallpaper_FileLabel" xml:space="preserve"><value>ملف الخلفية</value></data>
+  <data name="Wallpaper_GlobalNote" xml:space="preserve"><value>لدى Windows خلفية عامة واحدة: يعيد DeskSphere تطبيق خلفية الملف عند كل تبديل. حقل فارغ = إعادة الخلفية الأصلية.</value></data>
+  <data name="Wallpaper_Browse" xml:space="preserve"><value>استعراض…</value></data>
+  <data name="Wallpaper_RenamePromptLabel" xml:space="preserve"><value>الاسم الجديد للخلفية (بدون الامتداد):</value></data>
+  <data name="Wallpaper_RenameTitle" xml:space="preserve"><value>إعادة تسمية الخلفية</value></data>
+
+  <data name="Dialog_ChooseWallpaper" xml:space="preserve"><value>اختر خلفية</value></data>
+  <data name="Dialog_ImageFilter" xml:space="preserve"><value>الصور (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|كل الملفات (*.*)|*.*</value></data>
+  <data name="Dialog_BackupTitle" xml:space="preserve"><value>نسخ قاعدة DeskSphere احتياطيًا</value></data>
+  <data name="Dialog_InvalidChars" xml:space="preserve"><value>رموز غير مسموح بها في اسم الملف: &lt; &gt; : " / \ | ? *</value></data>
+  <data name="Dialog_WallpaperExistsFormat" xml:space="preserve"><value>توجد خلفية بالاسم «{0}» بالفعل في الكتالوج.</value></data>
+  <data name="Dialog_FileExistsFormat" xml:space="preserve"><value>يوجد ملف بالاسم «{0}» بالفعل في هذا المجلد.</value></data>
+  <data name="Dialog_DeleteWallpaperConfirmFormat" xml:space="preserve"><value>حذف الخلفية «{0}»؟ سيُحذف الملف ومصغّرته نهائيًا.</value></data>
+
+  <data name="State_Intro" xml:space="preserve"><value>معلومات تقنية وسجل العمليات.</value></data>
+  <data name="State_Refresh" xml:space="preserve"><value>تحديث الحالة</value></data>
+  <data name="State_RestoreFolder" xml:space="preserve"><value>استعادة مجلد سطح المكتب الأصلي</value></data>
+  <data name="State_BackupDb" xml:space="preserve"><value>نسخ القاعدة احتياطيًا (VACUUM INTO)</value></data>
+  <data name="State_FeaturesHeading" xml:space="preserve"><value>الميزات</value></data>
+  <data name="State_LogToday" xml:space="preserve"><value>السجل (اليوم)</value></data>
+  <data name="State_LogEmpty" xml:space="preserve"><value>السجل فارغ.</value></data>
+  <data name="State_LogHeader" xml:space="preserve"><value>السجل (محدود بآخر 50 سطرًا، الأحدث في الأعلى):</value></data>
+  <data name="State_UnreadableFormat" xml:space="preserve"><value>حالة غير مقروءة: {0}</value></data>
+  <data name="State_InfoFormat" xml:space="preserve"><value>بناء Windows: {0} · الوكيل: جلسة مستخدم (بدون مسؤول) · سطح افتراضي حالي: {1}</value></data>
+  <data name="Feature_VirtualDesktopsFormat" xml:space="preserve"><value>الأسطح الافتراضية: {0} — {1}</value></data>
+  <data name="Feature_IconsFormat" xml:space="preserve"><value>الأيقونات: {0} — {1}</value></data>
+  <data name="Feature_DesktopFolderFormat" xml:space="preserve"><value>مجلد سطح المكتب المعروض: {0}</value></data>
+  <data name="Feature_OneDriveSuffix" xml:space="preserve"><value> — تحت OneDrive KFM (محفوظ كما هو، تجهيز ملفات فقط)</value></data>
+  <data name="Feature_LegacyWarning" xml:space="preserve"><value>تنبيه: حالة قديمة (السجل على مجلد ملف) — تُصلَح عند التشغيل/التبديل التالي، وسيُعاد تشغيل Explorer مرة.</value></data>
+  <data name="Feature_RegistryOriginal" xml:space="preserve"><value>سجل سطح المكتب: المجلد الأصلي محفوظ (الرؤية عبر تجهيز الملفات).</value></data>
+
+  <data name="Settings_Intro" xml:space="preserve"><value>خصّص مظهر DeskSphere.</value></data>
+  <data name="Theme_Heading" xml:space="preserve"><value>وضع العرض</value></data>
+  <data name="Theme_Description" xml:space="preserve"><value>اختر كيف يتكيّف DeskSphere مع بيئتك.</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>داكن</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>فاتح</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>النظام</value></data>
+  <data name="Accent_Heading" xml:space="preserve"><value>لون التمييز</value></data>
+  <data name="Accent_Description" xml:space="preserve"><value>لون مشترك للإجراءات والعناصر المختارة.</value></data>
+  <data name="Accent_Indigo" xml:space="preserve"><value>نيلي</value></data>
+  <data name="Accent_Blue" xml:space="preserve"><value>أزرق</value></data>
+  <data name="Accent_Emerald" xml:space="preserve"><value>زمردي</value></data>
+  <data name="Accent_Pink" xml:space="preserve"><value>وردي</value></data>
+  <data name="Accent_Orange" xml:space="preserve"><value>برتقالي</value></data>
+  <data name="Accent_Violet" xml:space="preserve"><value>بنفسجي</value></data>
+  <data name="Bundles_Heading" xml:space="preserve"><value>لوحات الألوان</value></data>
+  <data name="Bundles_Description" xml:space="preserve"><value>طبّق مزيج ألوان متناسق.</value></data>
+  <data name="Bundle_Classic" xml:space="preserve"><value>كلاسيكي</value></data>
+  <data name="Bundles_Note" xml:space="preserve"><value>تطبّق اللوحات مجموعة ألوان متناسقة على التطبيق كله (الخلفية واللوحات والحدود والنص والتمييز).</value></data>
+  <data name="Language_Heading" xml:space="preserve"><value>اللغة</value></data>
+  <data name="Language_Description" xml:space="preserve"><value>اختر لغة الواجهة. التغيير فوري، دون إعادة تشغيل.</value></data>
+  <data name="Integration_Heading" xml:space="preserve"><value>تكامل Windows</value></data>
+  <data name="Integration_Description" xml:space="preserve"><value>زر في شريط عنوان كل النوافذ لإرسال النافذة النشطة إلى سطح افتراضي آخر.</value></data>
+  <data name="Integration_TitleBarLabel" xml:space="preserve"><value>زر في شريط عنوان كل النوافذ</value></data>
+  <data name="Integration_TitleBarNote" xml:space="preserve"><value>يظهر زر على يسار تصغير / تكبير / إغلاق النافذة النشطة: يرسلها إلى سطح افتراضي آخر.</value></data>
+
+  <data name="TitleBar_Tooltip" xml:space="preserve"><value>إرسال هذه النافذة إلى سطح افتراضي آخر</value></data>
+  <data name="TitleBar_WindowTitle" xml:space="preserve"><value>DeskSphere — إرسال إلى سطح آخر</value></data>
+  <data name="TitleBar_AutomationName" xml:space="preserve"><value>إرسال إلى سطح آخر</value></data>
+  <data name="TitleBar_MenuHeading" xml:space="preserve"><value>إرسال هذه النافذة إلى…</value></data>
+  <data name="TitleBar_VdUnavailable" xml:space="preserve"><value>(الأسطح الافتراضية غير متوفرة)</value></data>
+  <data name="TitleBar_DesktopFormat" xml:space="preserve"><value>سطح المكتب {0}</value></data>
+  <data name="TitleBar_CurrentFormat" xml:space="preserve"><value>{0} (الحالي)</value></data>
+
+  <data name="Widget_WebViewUnavailableFormat" xml:space="preserve"><value>WebView2 غير متوفر: {0}</value></data>
+  <data name="Widget_WebView2InstallHint" xml:space="preserve"><value>ثبّت وقت تشغيل Microsoft Edge WebView2 Evergreen.</value></data>
+
+  <data name="SendTo_ProfileNotFoundFormat" xml:space="preserve"><value>الملف غير موجود («{0}»): اختصار «إرسال إلى» قد يكون قديمًا — أعد تشغيل DeskSphere لإعادة إنشائه.</value></data>
+  <data name="SendTo_ItemNotFoundFormat" xml:space="preserve"><value>العنصر غير موجود: {0}</value></data>
+
+  <data name="Status_SelectProfile" xml:space="preserve"><value>اختر ملفًا.</value></data>
+  <data name="Status_SelectProfileToDelete" xml:space="preserve"><value>اختر ملفًا لحذفه.</value></data>
+  <data name="Status_SelectProfileToApply" xml:space="preserve"><value>اختر ملفًا لتطبيقه.</value></data>
+  <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>تم إنشاء الملف «{0}».</value></data>
+  <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>حُذف الملف «{0}» نهائيًا (تم تحرير المعرّف والمجلد).</value></data>
+  <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>حُذف الملف، لكن تعذّر حذف مجلد بياناته: {0}</value></data>
+  <data name="Status_EmptyName" xml:space="preserve"><value>لا يمكن أن يكون الاسم فارغًا.</value></data>
+  <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>تعذّرت إعادة تسمية مجلد الملف: {0} (لم يُحفظ الملف، أُلغي التبديل)</value></data>
+  <data name="Status_ProfileSaveFailedFormat" xml:space="preserve"><value>تعذّر حفظ الملف: {0} (أُلغي التبديل)</value></data>
+  <data name="Status_ProfileSavedRenamedSlugFormat" xml:space="preserve"><value>حُفظ الملف (أُعيد تسمية المعرّف: {0} -&gt; {1}).</value></data>
+  <data name="Status_ProfileSaved" xml:space="preserve"><value>حُفظ الملف.</value></data>
+  <data name="Status_ProfileAppliedFormat" xml:space="preserve"><value>طُبّق الملف «{0}».</value></data>
+  <data name="Status_ProfileApplyFailedFormat" xml:space="preserve"><value>فشل تطبيق الملف «{0}» (انظر السجل).</value></data>
+  <data name="Status_ProfileSyncedFormat" xml:space="preserve"><value>طُبّق الملف «{0}» (مزامنة سطح Windows الافتراضي، {1}).</value></data>
+  <data name="Status_RestoringProfile" xml:space="preserve"><value>استعادة الملف جارية.</value></data>
+  <data name="Status_DisableAutoArrange" xml:space="preserve"><value>عطّل «ترتيب الأيقونات تلقائيًا» لحفظ المواضع.</value></data>
+  <data name="Status_NoIconsRead" xml:space="preserve"><value>لم تُقرأ أيقونات على سطح المكتب (Explorer غير جاهز؟).</value></data>
+  <data name="Status_LayoutCapturedFormat" xml:space="preserve"><value>التُقطت المواضع لـ«{0}»: {1} أيقونة.</value></data>
+  <data name="Status_VdAlreadyLinkedToOtherFormat" xml:space="preserve"><value> السطح الافتراضي مربوط بـ«{0}» بالفعل: الربط دون تغيير.</value></data>
+  <data name="Status_VdAssociatedFormat" xml:space="preserve"><value> رُبط السطح الافتراضي بـ«{0}»: {1}.</value></data>
+  <data name="Status_IconsCaptureFailedFormat" xml:space="preserve"><value>فشل التقاط الأيقونات: {0}</value></data>
+  <data name="Status_SwitchToProfileFirst" xml:space="preserve"><value>بدّل إلى هذا الملف أولًا.</value></data>
+  <data name="Status_NoLayoutCaptured" xml:space="preserve"><value>لا تخطيط ملتقط لهذا الملف.</value></data>
+  <data name="Status_IconsRestoredFormat" xml:space="preserve"><value>استُعيدت الأيقونات: {0}/{1} في مكانها.</value></data>
+  <data name="Status_VdUnavailableFormat" xml:space="preserve"><value>الأسطح الافتراضية الداخلية غير متوفرة في هذا البناء: {0}</value></data>
+  <data name="Status_VdAlreadyLinkedRenamedFormat" xml:space="preserve"><value>السطح الافتراضي مربوط بالفعل ({0}، أُعيدت تسميته إلى «{1}»).</value></data>
+  <data name="Status_VdAlreadyLinkedNoRenameFormat" xml:space="preserve"><value>السطح الافتراضي مربوط بالفعل ({0}، إعادة التسمية غير مدعومة في هذا البناء).</value></data>
+  <data name="Status_VdCreatedLinkedFormat" xml:space="preserve"><value>أُنشئ سطح Windows الافتراضي ورُبط: {0}. بدّل إلى هذا الملف للوصول إليه.</value></data>
+  <data name="Status_VdCreatedLinkedNamedFormat" xml:space="preserve"><value>أُنشئ سطح Windows الافتراضي ورُبط: {0} (سُمّي «{1}»). بدّل إلى هذا الملف للوصول إليه.</value></data>
+  <data name="Status_VdCreateRefusedManualFormat" xml:space="preserve"><value>رُفض إنشاء السطح الافتراضي ({0}): تبديل يدوي فقط في هذا البناء.</value></data>
+  <data name="Status_CannotCreateOnBuildFormat" xml:space="preserve"><value>تعذّر الإنشاء في هذا البناء: {0}</value></data>
+  <data name="Status_VdCreateRefusedForFormat" xml:space="preserve"><value>رُفض إنشاء سطح افتراضي لـ«{0}» ({1}).</value></data>
+  <data name="Status_VdCreatedLinkedToFormat" xml:space="preserve"><value>أُنشئ سطح افتراضي ورُبط بـ«{0}».</value></data>
+  <data name="Status_VdCreatedLinkedToNamedFormat" xml:space="preserve"><value>أُنشئ سطح افتراضي ورُبط بـ«{0}» (سُمّي «{1}»).</value></data>
+  <data name="Status_IconsCatalogScannedFormat" xml:space="preserve"><value>مُسح الكتالوج: {0} أيقونة معروفة.</value></data>
+  <data name="Status_NoOriginalFolderSaved" xml:space="preserve"><value>لا مجلد سطح مكتب أصلي محفوظ.</value></data>
+  <data name="Status_RestoreRefused" xml:space="preserve"><value>رُفضت الاستعادة (انظر السجل).</value></data>
+  <data name="Status_OriginalRestoredFormat" xml:space="preserve"><value>استُعيد سطح المكتب الأصلي: {0} ({1} أيقونة أُخرجت من المخازن). شغّل ملفًا لإعادة تطبيق اختياره للأيقونات.</value></data>
+  <data name="Status_RestoreFailedFormat" xml:space="preserve"><value>فشلت الاستعادة: {0}</value></data>
+  <data name="Status_DbSavedFormat" xml:space="preserve"><value>نُسخت القاعدة: {0}</value></data>
+  <data name="Status_HiddenToTray" xml:space="preserve"><value>يستمر DeskSphere في منطقة الإشعارات. إنهِ عبر قائمة الدرج.</value></data>
+  <data name="Status_WallpaperAlreadyInCatalog" xml:space="preserve"><value>هذه الخلفية موجودة بالفعل في الكتالوج.</value></data>
+  <data name="Status_WallpaperAddedFormat" xml:space="preserve"><value>أُضيفت الخلفية «{0}».</value></data>
+  <data name="Status_WallpaperAddFailedFormat" xml:space="preserve"><value>تعذّرت إضافة الخلفية: {0}</value></data>
+  <data name="Status_RenameFailedFormat" xml:space="preserve"><value>فشلت إعادة التسمية: {0}</value></data>
+  <data name="Status_WallpaperRenamedFormat" xml:space="preserve"><value>أُعيدت تسمية الخلفية إلى «{0}».</value></data>
+  <data name="Status_DeleteFailedFormat" xml:space="preserve"><value>فشل الحذف: {0}</value></data>
+  <data name="Status_WallpaperDeletedFormat" xml:space="preserve"><value>حُذفت الخلفية «{0}».</value></data>
+  <data name="Status_WallpaperApplyFailedFormat" xml:space="preserve"><value>فشل تطبيق الخلفية: {0}</value></data>
+  <data name="Status_WallpaperSavedApplyFailedFormat" xml:space="preserve"><value>حُفظت الخلفية لكن فشل تطبيقها على سطح المكتب: {0}</value></data>
+  <data name="Status_WallpaperAppliedToProfileFormat" xml:space="preserve"><value>طُبّقت الخلفية على الملف «{0}»: {1}</value></data>
+  <data name="Status_WallpaperSelectedNoProfileFormat" xml:space="preserve"><value>الخلفية المختارة: {0} (لا ملف مختار)</value></data>
+</root>

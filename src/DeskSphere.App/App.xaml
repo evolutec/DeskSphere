@@ -510,7 +510,7 @@
         </Style>
 
         <!-- ================= RESSOURCES ================= -->
-        <BitmapImage x:Key="AppLogo" UriSource="pack://application:,,,/Assets/logo.png" />
+        <BitmapImage x:Key="AppLogo" UriSource="pack://application:,,,/Resources/logo%20192-192.png" />
 
         <!-- ================= WINDOW PAR DEFAUT ================= -->
         <Style TargetType="{x:Type Window}">

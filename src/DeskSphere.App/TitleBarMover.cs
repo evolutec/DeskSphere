@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DeskSphere.App.Localization;
 using DeskSphere.Core;
 using DeskSphere.Windows;
 
@@ -100,10 +101,10 @@ public sealed class TitleBarMoverService : IDisposable
         {
             Background = ClickableBrush,
             Child = _glyph,
-            ToolTip = "Envoyer cette fenêtre vers un autre bureau virtuel",
+            ToolTip = Loc.Get("TitleBar_Tooltip"),
             Cursor = Cursors.Hand,
         };
-        AutomationProperties.SetName(_buttonSurface, "Envoyer vers un autre bureau");
+        AutomationProperties.SetName(_buttonSurface, Loc.Get("TitleBar_AutomationName"));
         _buttonSurface.MouseEnter += (_, _) => _buttonSurface.Background = HoverBrush;
         _buttonSurface.MouseLeave += (_, _) => _buttonSurface.Background = ClickableBrush;
         _buttonSurface.MouseLeftButtonUp += OnButtonActivated;
@@ -111,7 +112,7 @@ public sealed class TitleBarMoverService : IDisposable
 
         _window = new Window
         {
-            Title = "DeskSphere — Envoyer vers un autre bureau",
+            Title = Loc.Get("TitleBar_WindowTitle"),
             Width = 64,
             Height = 40,
             Left = -10000,
@@ -307,7 +308,7 @@ public sealed class TitleBarMoverService : IDisposable
             PlacementTarget = _buttonSurface,
             Placement = PlacementMode.Bottom,
         };
-        menu.Items.Add(new MenuItem { Header = "Envoyer cette fenêtre vers…", IsEnabled = false });
+        menu.Items.Add(new MenuItem { Header = Loc.Get("TitleBar_MenuHeading"), IsEnabled = false });
         menu.Items.Add(new Separator());
 
         var desktopIds = _virtualDesktops.EnumerateDesktopIds();
@@ -316,14 +317,14 @@ public sealed class TitleBarMoverService : IDisposable
 
         if (desktopIds.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = "(bureaux virtuels indisponibles)", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = Loc.Get("TitleBar_VdUnavailable"), IsEnabled = false });
         }
         else
         {
             for (int i = 0; i < desktopIds.Count; i++)
             {
                 Guid desktopId = desktopIds[i];
-                string label = $"Bureau {i + 1}";
+                string label = Loc.Format("TitleBar_DesktopFormat", i + 1);
                 var linked = profiles.FirstOrDefault(p => p.VirtualDesktopGuid == desktopId);
                 if (linked is not null) label += $" — {linked.Name}";
                 else if (_virtualDesktops.TryGetDesktopName(desktopId, out string? winName) && !string.IsNullOrWhiteSpace(winName))
@@ -332,7 +333,7 @@ public sealed class TitleBarMoverService : IDisposable
                 bool isCurrent = desktopId == currentDesktopId;
                 var item = new MenuItem
                 {
-                    Header = label + (isCurrent ? " (actuel)" : ""),
+                    Header = label + (isCurrent ? Loc.Get("TitleBar_CurrentFormat") : ""),
                     IsEnabled = !isCurrent,
                 };
                 string capturedLabel = label;
@@ -340,7 +341,7 @@ public sealed class TitleBarMoverService : IDisposable
                 {
                     bool ok = _virtualDesktops.TryMoveWindowToDesktop(target, desktopId);
                     FileLog.Write("vd", $"Bouton barre de titre : fenêtre 0x{target.ToInt64():X} -> {desktopId} ({capturedLabel}) : {(ok ? "OK" : "ÉCHEC")}");
-                    _notify("DeskSphere", ok
+                    _notify(Loc.Get("App_Name"), ok
                         ? $"Fenêtre déplacée vers « {capturedLabel} »."
                         : $"Impossible de déplacer la fenêtre vers « {capturedLabel} ».");
                     _targetHwnd = IntPtr.Zero;
