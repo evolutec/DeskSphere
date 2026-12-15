@@ -131,21 +131,6 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Card : Bureaux virtuels -->
-                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
-                                    <StackPanel>
-                                        <TextBlock Text="{loc:Loc Vd_LinkIntro}"
-                                                   Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,14" />
-
-                                        <TextBlock x:Name="VdMappingStatus" Style="{StaticResource Ds.Text.Body}"
-                                                   Foreground="{DynamicResource DsMuted}" Margin="0,0,0,0" FontSize="11.5" />
-
-                                        <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Hidden">
-                                            <StackPanel x:Name="VdMappingPanel" />
-                                        </ScrollViewer>
-                                    </StackPanel>
-                                </Border>
-
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource DsMuted}" Margin="0,0,0,0"
                                            FontSize="11.5"
                                            Text="{loc:Loc Profile_Note}" />

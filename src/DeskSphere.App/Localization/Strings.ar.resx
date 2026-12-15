@@ -52,7 +52,7 @@
   <data name="Profile_SeedPersonal" xml:space="preserve"><value>الشخصي</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>اربط ملفات DeskSphere بسطوح مكتب Windows 11 الافتراضية.</value></data>
-  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>لا سطح مكتب افتراضي مربوط. استخدم زر «ربط / إنشاء سطح المكتب الافتراضي» لإنشاء واحد (نوع WorkTop).</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>لا يوجد سطح مكتب افتراضي مرتبط في Windows (يُنشأ تلقائيًا عند حفظ الملف الشخصي).</value></data>
   <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>سطح المكتب الافتراضي المربوط{0}: {1}</value></data>
   <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value> («{0}»)</value></data>
   <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>لم يُختر أي ملف في الشريط الجانبي.</value></data>
@@ -168,6 +168,7 @@
   <data name="Status_SelectProfileToApply" xml:space="preserve"><value>اختر ملفًا لتطبيقه.</value></data>
   <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>تم إنشاء الملف «{0}».</value></data>
   <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>حُذف الملف «{0}» نهائيًا (تم تحرير المعرّف والمجلد).</value></data>
+  <data name="Status_ProfileDeletedVdKeptFormat" xml:space="preserve"><value>حُذف الملف «{0}» نهائيًا؛ تعذّرت إزالة سطح المكتب الافتراضي المرتبط به في Windows تلقائيًا.</value></data>
   <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>حُذف الملف، لكن تعذّر حذف مجلد بياناته: {0}</value></data>
   <data name="Status_EmptyName" xml:space="preserve"><value>لا يمكن أن يكون الاسم فارغًا.</value></data>
   <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>تعذّرت إعادة تسمية مجلد الملف: {0} (لم يُحفظ الملف، أُلغي التبديل)</value></data>

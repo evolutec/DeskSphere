@@ -52,7 +52,7 @@
   <data name="Profile_SeedPersonal" xml:space="preserve"><value>Personnel</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>Lie vos profils DeskSphere aux bureaux virtuels Windows 11.</value></data>
-  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>Aucun bureau virtuel Windows lié. Bouton « Lier / créer le bureau virtuel Windows » pour en créer un (type WorkTop).</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>Aucun bureau virtuel Windows lié (il est créé automatiquement à la sauvegarde du profil).</value></data>
   <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>Bureau virtuel Windows lié{0} : {1}</value></data>
   <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value> (« {0} »)</value></data>
   <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>Aucun profil sélectionné dans la sidebar.</value></data>
@@ -168,6 +168,7 @@
   <data name="Status_SelectProfileToApply" xml:space="preserve"><value>Sélectionnez un profil à appliquer.</value></data>
   <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>Profil « {0} » créé.</value></data>
   <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>Profil « {0} » supprimé définitivement (slug et dossier libérés).</value></data>
+  <data name="Status_ProfileDeletedVdKeptFormat" xml:space="preserve"><value>Profil « {0} » supprimé définitivement ; son bureau virtuel Windows lié n'a pas pu être retiré automatiquement.</value></data>
   <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>Profil supprimé, mais le dossier de données n'a pas pu être supprimé : {0}</value></data>
   <data name="Status_EmptyName" xml:space="preserve"><value>Le nom ne peut pas être vide.</value></data>
   <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>Renommage du dossier de profil impossible : {0} (profil NON enregistré, bascule annulée)</value></data>

@@ -52,7 +52,7 @@
   <data name="Profile_SeedPersonal" xml:space="preserve"><value>Personal</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>Vincula tus perfiles de DeskSphere a los escritorios virtuales de Windows 11.</value></data>
-  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>Sin escritorio virtual de Windows vinculado. Usa el botón «Vincular / crear el escritorio virtual de Windows» para crear uno (tipo WorkTop).</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>Sin escritorio virtual de Windows vinculado (se crea automáticamente al guardar el perfil).</value></data>
   <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>Escritorio virtual de Windows vinculado{0}: {1}</value></data>
   <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value> («{0}»)</value></data>
   <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>Sin perfil seleccionado en la barra lateral.</value></data>
@@ -168,6 +168,7 @@
   <data name="Status_SelectProfileToApply" xml:space="preserve"><value>Selecciona un perfil para aplicar.</value></data>
   <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>Perfil «{0}» creado.</value></data>
   <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>Perfil «{0}» eliminado definitivamente (slug y carpeta liberados).</value></data>
+  <data name="Status_ProfileDeletedVdKeptFormat" xml:space="preserve"><value>Perfil «{0}» eliminado definitivamente; su escritorio virtual de Windows vinculado no pudo eliminarse automáticamente.</value></data>
   <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>Perfil eliminado, pero no se pudo borrar su carpeta de datos: {0}</value></data>
   <data name="Status_EmptyName" xml:space="preserve"><value>El nombre no puede estar vacío.</value></data>
   <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>No se puede renombrar la carpeta del perfil: {0} (perfil NO guardado, cambio cancelado)</value></data>

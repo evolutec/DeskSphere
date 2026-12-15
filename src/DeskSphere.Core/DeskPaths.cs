@@ -22,6 +22,11 @@ public static class DeskPaths
 
     public static string DesktopFolderForSlug(string slug) => Path.Combine(DesktopsDir, slug);
 
+    public static string HiddenIconsDir => Path.Combine(Root, "HiddenIcons");
+
+    /// <summary>Icônes cachées du profil (fichiers déplacés hors du bureau réel par IconVisibilityService).</summary>
+    public static string HiddenIconsFolderForSlug(string slug) => Path.Combine(HiddenIconsDir, slug);
+
     /// <summary>
     /// Renomme les dossiers d'un profil après changement de slug (nom du profil modifié) :
     /// Desktops\{oldSlug} et HiddenIcons\{oldSlug} sous <paramref name="root"/>.
@@ -50,7 +55,7 @@ public static class DeskPaths
 
     public static void EnsureCreated()
     {
-        foreach (var d in new[] { Root, DatabaseDir, DesktopsDir, WallpapersDir, LogsDir, WidgetsDir, TaskbarPinsDir })
+        foreach (var d in new[] { Root, DatabaseDir, DesktopsDir, HiddenIconsDir, WallpapersDir, LogsDir, WidgetsDir, TaskbarPinsDir })
             Directory.CreateDirectory(d);
     }
 

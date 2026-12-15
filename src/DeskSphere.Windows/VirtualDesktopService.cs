@@ -407,6 +407,79 @@ public sealed class VirtualDesktopService : IDisposable
     }
 
     /// <summary>
+    /// Retire un bureau virtuel Windows (familles 22621+ uniquement : RemoveDesktop n'est
+    /// pas déclaré pour la famille 22000, maintenue en lecture seule). Windows déplace les
+    /// fenêtres du bureau retiré vers le bureau de repli (le premier autre bureau existant).
+    /// Refusé si c'est le dernier bureau. Best-effort : tout échec retourne false.
+    /// </summary>
+    public bool TryRemoveDesktop(Guid desktopId)
+    {
+        if (desktopId == Guid.Empty) return false;
+
+        bool TryOnce()
+        {
+            ProbeInternal();
+            if (_manager is null || _family == Family.Build22000)
+            {
+                FileLog.Write("vd", $"TryRemoveDesktop {desktopId} abandonné : famille {_family} (manager={_manager is not null})");
+                return false;
+            }
+
+            IObjectArray? array = null;
+            var elements = new List<object>();
+            try
+            {
+                array = _family == Family.Build26100 ? Desktops26100() : Desktops22621();
+                array.GetCount(out int count);
+                var riid = DesktopGuid(_family);
+                object? target = null;
+                object? fallback = null;
+                for (int i = 0; i < count; i++)
+                {
+                    array.GetAt(i, ref riid, out object element);
+                    elements.Add(element);
+                    var id = DesktopIdOf(element, _family);
+                    if (id == desktopId) target = element;
+                    else if (fallback is null) fallback = element;
+                }
+
+                if (target is null)
+                {
+                    FileLog.Write("vd", $"TryRemoveDesktop {desktopId} : bureau introuvable parmi {count} bureau(x)");
+                    return false;
+                }
+                if (fallback is null)
+                {
+                    FileLog.Write("vd", $"TryRemoveDesktop {desktopId} refusé : dernier bureau virtuel");
+                    return false;
+                }
+
+                if (_family == Family.Build26100)
+                    ((IVirtualDesktopManagerInternal26100)_manager).RemoveDesktop((IVirtualDesktopModern)target, (IVirtualDesktopModern)fallback);
+                else
+                    ((IVirtualDesktopManagerInternal22621)_manager).RemoveDesktop((IVirtualDesktopModern)target, (IVirtualDesktopModern)fallback);
+
+                FileLog.Write("vd", $"Bureau virtuel {desktopId} retiré (repli {DesktopIdOf(fallback, _family)})");
+                return true;
+            }
+            catch (COMException ex) { FileLog.Write("vd", $"TryRemoveDesktop COMException : 0x{ex.HResult:X8} {ex.Message}"); return false; }
+            catch (InvalidCastException ex) { FileLog.Write("vd", $"TryRemoveDesktop InvalidCastException : {ex.Message}"); return false; }
+            catch (UnauthorizedAccessException ex) { FileLog.Write("vd", $"TryRemoveDesktop UnauthorizedAccessException : {ex.Message}"); return false; }
+            finally
+            {
+                foreach (var element in elements) Release(element);
+                Release(array);
+            }
+        }
+
+        if (TryOnce()) return true;
+        // Échec : le manager COM cached peut être obsolète ; nouveau probing et un second essai.
+        FileLog.Write("vd", $"TryRemoveDesktop {desktopId} échoué : reset du probe et nouvel essai");
+        ResetProbe();
+        return TryOnce();
+    }
+
+    /// <summary>
     /// Nomme un bureau virtuel Windows (slots SetDesktopName propres à chaque famille).
     /// Best-effort : le marshaling HSTRING de SetDesktopName est capricieux selon les builds
     /// (signalé par TypeAgent) ; tout échec retourne false sans propager.

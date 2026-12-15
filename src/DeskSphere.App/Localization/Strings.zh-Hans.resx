@@ -52,7 +52,7 @@
   <data name="Profile_SeedPersonal" xml:space="preserve"><value>个人</value></data>
 
   <data name="Vd_LinkIntro" xml:space="preserve"><value>将 DeskSphere 配置文件与 Windows 11 虚拟桌面关联。</value></data>
-  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>未关联 Windows 虚拟桌面。使用“关联 / 创建 Windows 虚拟桌面”按钮创建（WorkTop 类型）。</value></data>
+  <data name="VdInfo_NoneLinked" xml:space="preserve"><value>未关联 Windows 虚拟桌面（保存配置文件时自动创建）。</value></data>
   <data name="VdInfo_LinkedFormat" xml:space="preserve"><value>已关联的 Windows 虚拟桌面{0}：{1}</value></data>
   <data name="VdInfo_NameSuffixFormat" xml:space="preserve"><value>（“{0}”）</value></data>
   <data name="VdMapping_NoProfileSelected" xml:space="preserve"><value>侧栏中未选择任何配置文件。</value></data>
@@ -168,6 +168,7 @@
   <data name="Status_SelectProfileToApply" xml:space="preserve"><value>请选择要应用的配置文件。</value></data>
   <data name="Status_ProfileCreatedFormat" xml:space="preserve"><value>已创建配置文件“{0}”。</value></data>
   <data name="Status_ProfileDeletedForeverFormat" xml:space="preserve"><value>已永久删除配置文件“{0}”（slug 和文件夹已释放）。</value></data>
+  <data name="Status_ProfileDeletedVdKeptFormat" xml:space="preserve"><value>配置文件“{0}”已永久删除；其链接的 Windows 虚拟桌面无法自动删除。</value></data>
   <data name="Status_ProfileDeletedFolderFailedFormat" xml:space="preserve"><value>配置文件已删除，但其数据文件夹无法删除：{0}</value></data>
   <data name="Status_EmptyName" xml:space="preserve"><value>名称不能为空。</value></data>
   <data name="Status_ProfileFolderRenameFailedFormat" xml:space="preserve"><value>无法重命名配置文件文件夹：{0}（未保存配置文件，已取消切换）</value></data>
