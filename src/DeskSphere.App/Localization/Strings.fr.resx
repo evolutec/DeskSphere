@@ -34,6 +34,7 @@
 
   <data name="Tab_Profile" xml:space="preserve"><value>Profil</value></data>
   <data name="Tab_Icons" xml:space="preserve"><value>Icônes</value></data>
+  <data name="Tab_Taskbar" xml:space="preserve"><value>Barre des tâches</value></data>
   <data name="Tab_Wallpapers" xml:space="preserve"><value>Fonds d'écran</value></data>
   <data name="Tab_State" xml:space="preserve"><value>État</value></data>
   <data name="Tab_Settings" xml:space="preserve"><value>Paramètres</value></data>
@@ -72,6 +73,17 @@
   <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>Appliqué au prochain basculement vers ce profil.</value></data>
   <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value> (positions en cours de restauration)</value></data>
   <data name="Icons_IncompleteFormat" xml:space="preserve"><value>Modification incomplète : {0}</value></data>
+  <data name="TaskbarPins_Intro" xml:space="preserve"><value>Choisissez les applications épinglées à la barre des tâches pour le profil sélectionné. Les épinglages changent automatiquement à chaque bascule de profil.</value></data>
+  <data name="TaskbarPins_ProfileInfoFormat" xml:space="preserve"><value>Épinglages pour « {0} » — profil actif : « {1} ».</value></data>
+  <data name="TaskbarPins_Add" xml:space="preserve"><value>Ajouter une application…</value></data>
+  <data name="TaskbarPins_Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="TaskbarPins_RemoveTooltip" xml:space="preserve"><value>Retirer de la liste</value></data>
+  <data name="TaskbarPins_ToggleTooltip" xml:space="preserve"><value>Épingler ou retirer pour ce profil</value></data>
+  <data name="TaskbarPins_PinnedNow" xml:space="preserve"><value>Épinglé à la barre des tâches.</value></data>
+  <data name="TaskbarPins_UnpinnedNow" xml:space="preserve"><value>Retiré de la barre des tâches.</value></data>
+  <data name="TaskbarPins_ErrorFormat" xml:space="preserve"><value>Échec de la mise à jour de la barre des tâches : {0}</value></data>
+  <data name="TaskbarPins_Empty" xml:space="preserve"><value>Aucune application épinglée trouvée. Utilisez « Ajouter une application… ».</value></data>
+  <data name="TaskbarPins_CountFormat" xml:space="preserve"><value>{0} application(s) épinglée(s) pour « {1} ».</value></data>
 
   <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>Choisissez le fond d'écran affiché pour le profil sélectionné.</value></data>
   <data name="Wallpaper_Current" xml:space="preserve"><value>Fond d'écran actuel</value></data>

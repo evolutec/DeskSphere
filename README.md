@@ -17,12 +17,24 @@ Quand vous passez de "Travail" à "Perso" (Ctrl+Win+Flèches), toutes vos icône
 
 - **Chaque bureau virtuel a ses propres icônes et son propre fond d'écran** — basculez d'un bureau à l'autre, votre bureau personnalisé  vous attend.
 - **Profils indépendants** — créez des profils (Travail, Jeux, Admin…) avec chacun son fond d'écran, ses icônes visibles et ses positions mémorisées.
+- **Barre des tâches par profil** — chaque profil a ses propres applications épinglées ; la bascule de profil applique aussi ses épinglages, sans redémarrer Explorer.
 - **Sans redémarrage d'Explorer** — les icônes apparaissent et disparaissent à la volée, aucune relance de session requise.
 - **L'application vous suit** — quand vous changez de bureau virtuel, la fenêtre de DeskSphere bascule avec vous.
 
 ## Comment ça marche
 
 DeskSphere ne redirige pas le dossier Bureau (Windows ignore les changements de registre à chaud). À la place, il déplace les fichiers d'icônes entre le bureau affiché et un espace de stockage caché par profil. Explorer voit le changement en direct.
+
+## Barre des tâches par profil
+
+Windows ne propose aucune API pour filtrer les applications épinglées à la barre des tâches par profil. DeskSphere contourne cette limite : dans l'onglet **Barre des tâches**, cochez les applications du profil sélectionné, et chaque bascule de profil ré-applique ses épinglages (ajouts et retraits), sans redémarrer Explorer.
+
+- **Candidats complets** : raccourcis épinglés sous Windows et applications UWP/Store sans raccourci `.lnk` (identifiées par leur AUMID, lues depuis le blob `Taskband` et résolues via `shell:AppsFolder`, icônes comprises).
+- **Disponibles entre profils** : un épinglage défini dans un profil apparaît décoché dans les autres profils ; vous pouvez l'y ajouter, ou le retirer définitivement du profil courant avec « × ».
+- **Aperçu instantané** : une barre des tâches simulée (icônes seules) au-dessus de la grille des applications montre le rendu du profil ; les cartes d'icônes restent lisibles en thème clair comme en thème sombre, y compris pour les logos monochromes.
+- **Sources stables** : les raccourcis volatils de `User Pinned\TaskBar` ne sont jamais réutilisés tels quels (Windows les supprime au désépinglage). DeskSphere retient le raccourci du menu Démarrer correspondant, ou sa propre copie sous `%LOCALAPPDATA%\DeskSphere\TaskbarPins\`, et répare automatiquement les anciens épinglages devenus introuvables.
+
+L'épinglage et le désépinglage reposent sur le script du projet [Freenitial/Pin-Taskbar](https://github.com/Freenitial/Pin-Taskbar), intégré au dépôt sous `src/DeskSphere.Windows/Tools/` : il met à jour le blob `Taskband` et notifie Explorer (`PostMessage` `0x446`) sans le redémarrer. Merci à son auteur pour ce travail.
 
 ## Démarrage rapide
 
@@ -81,7 +93,7 @@ Stockées sous `%LOCALAPPDATA%\DeskSphere\` (jamais dans un dossier synchronisé
 
 Compilation et lancement via les tâches VS Code du dépôt (`build`, `run`) ; suite de tests : `dotnet test DeskSphere.sln`.
 
-Créer une release (installeur `.exe` joint automatiquement) : pousser un tag de version sur GitHub — `git tag v1.1.0` puis `git push origin v1.1.0` — ou déclencher manuellement le workflow « Release » depuis l'onglet Actions. Un push ordinaire sur `main` lance seulement la CI (compilation + tests), sans créer de release.
+Créer une release (installeur `.exe` joint automatiquement) : pousser un tag de version sur GitHub — `git tag v1.2.0` puis `git push origin v1.2.0` — ou déclencher manuellement le workflow « Release » depuis l'onglet Actions. Un push ordinaire sur `main` lance seulement la CI (compilation + tests), sans créer de release.
 
 ## Stack
 

@@ -39,6 +39,24 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void Profile_TaskbarPins_RoundTrip()
+    {
+        using var store = new DeskStore(_dbPath);
+        var p = new DesktopProfile { Name = "DEV", Slug = "dev" };
+        p.PinnedTaskbarItems.Add(@"C:\Apps\Chrome.lnk");
+        p.PinnedTaskbarItems.Add("notepad");
+        store.UpsertProfile(p);
+
+        var fetched = store.GetProfile("dev");
+        Assert.NotNull(fetched);
+        Assert.Equal(new[] { @"C:\Apps\Chrome.lnk", "notepad" }, fetched!.PinnedTaskbarItems);
+
+        fetched.PinnedTaskbarItems.Clear();
+        store.UpsertProfile(fetched);
+        Assert.Empty(store.GetProfile("dev")!.PinnedTaskbarItems);
+    }
+
+    [Fact]
     public void IconLayout_SaveAndReload()
     {
         using var store = new DeskStore(_dbPath);

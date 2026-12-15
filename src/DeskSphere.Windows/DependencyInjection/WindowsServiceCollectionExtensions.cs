@@ -15,6 +15,7 @@ public static class WindowsServiceCollectionExtensions
         services.AddSingleton<IconLayoutService>();
         services.AddSingleton<IconVisibilityService>();
         services.AddSingleton<DesktopFolderService>();
+        services.AddSingleton<ITaskbarPinService, TaskbarPinService>();
         return services;
     }
 }

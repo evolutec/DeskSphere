@@ -23,6 +23,7 @@ public sealed class SwitchOrchestrator
     private readonly DeskStore _store;
     private readonly VirtualDesktopService _virtualDesktops;
     private readonly AutomationRunner _runner;
+    private readonly ITaskbarPinService _taskbarPinService;
     private readonly DesktopFolderService _folders = new();
     private readonly IconLayoutService _icons = new();
     private readonly IconVisibilityService _iconVisibility = new();
@@ -35,6 +36,13 @@ public sealed class SwitchOrchestrator
     private int _switchSeq; // invalidé à chaque nouvelle bascule : les réapplications différées des anciennes deviennent no-op
     private int _layoutSettlingSeq;
     private int _layoutCaptureBlocked;
+    // File d'épinglages barre des tâches en arrière-plan (sérialisée, threadpool).
+    // AVANT : UnpinManyAsync/PinManyAsync étaient consommés via GetAwaiter().GetResult()
+    // sur le thread UI au milieu de la bascule → deadlock sync-over-async (les continuations
+    // du service capturaient le contexte WPF et ne reprenaient jamais) : app gelée pour de
+    // bon dès qu'une bascule appliquait des épinglages, tray comprise (même thread).
+    private Task _taskbarPinTail = Task.CompletedTask;
+    private readonly object _taskbarPinChainLock = new();
 
     public bool IsLayoutSettling => Volatile.Read(ref _layoutSettlingSeq) != 0;
     public bool IsLayoutCaptureBlocked => Volatile.Read(ref _layoutCaptureBlocked) != 0;
@@ -105,14 +113,42 @@ public sealed class SwitchOrchestrator
         finally { _mutex.ReleaseMutex(); }
     }
 
-    public SwitchOrchestrator(DeskStore store, VirtualDesktopService virtualDesktops, AutomationRunner runner, IntPtr appWindowHandle)
+    public SwitchOrchestrator(DeskStore store, VirtualDesktopService virtualDesktops, AutomationRunner runner, ITaskbarPinService taskbarPinService, IntPtr appWindowHandle)
     {
         _store = store;
         _virtualDesktops = virtualDesktops;
         _runner = runner;
+        _taskbarPinService = taskbarPinService;
         _appWindowHandle = appWindowHandle;
         var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? "unknown";
         _mutex = new Mutex(initiallyOwned: false, $"Local\\DeskSphere.Switch.{sid}");
+    }
+
+    /// <summary>
+    /// Met une opération d'épinglage barre des tâches dans la file d'arrière-plan sérialisée.
+    /// Best-effort et non bloquante : la bascule n'attend jamais PowerShell (1-3 s par
+    /// opération) et l'ordre unpin(sortant) → pin(cible) est préservé par la chaîne.
+    /// </summary>
+    private void QueueTaskbarPinOperation(Func<Task<PinResult>> operation, string context)
+    {
+        lock (_taskbarPinChainLock)
+        {
+            var previous = _taskbarPinTail;
+            _taskbarPinTail = RunQueuedTaskbarPinAsync(previous, operation, context);
+        }
+    }
+
+    private static async Task RunQueuedTaskbarPinAsync(Task previous, Func<Task<PinResult>> operation, string context)
+    {
+        try { await previous.ConfigureAwait(false); }
+        catch { /* la chaîne ne doit jamais casser : une opération avortée n'empêche pas les suivantes */ }
+
+        try
+        {
+            var res = await operation().ConfigureAwait(false);
+            if (!res.Success) FileLog.Write("switch", $"{context} : {res.Message}");
+        }
+        catch (Exception ex) { FileLog.Write("switch", $"{context} échoué : {ex.Message}"); }
     }
 
     /// <param name="captureLayout">
@@ -236,6 +272,22 @@ public sealed class SwitchOrchestrator
             try { _iconVisibility.ScanCatalog(_store, previousActiveId); }
             catch (Exception ex) { FileLog.Write("switch", $"Scan catalogue ignoré : {ex.Message}"); }
 
+            // Désépingler les pins du profil sortant en arrière-plan (best-effort, sérialisé
+            // avant le pin du profil cible via la même file). JAMAIS d'attente synchrone ici :
+            // SwitchTo tourne sur le thread UI, un GetAwaiter().GetResult() deadloquait l'app.
+            if (!string.IsNullOrWhiteSpace(previousActiveId))
+            {
+                var previous = _store.GetProfile(previousActiveId);
+                if (previous is not null && previous.PinnedTaskbarItems.Count > 0)
+                {
+                    var toUnpin = previous.PinnedTaskbarItems.ToList();
+                    string previousName = previous.Name;
+                    QueueTaskbarPinOperation(
+                        () => _taskbarPinService.UnpinManyAsync(toUnpin),
+                        $"Désépinglage taskbar {previousName}");
+                }
+            }
+
             if (switchVirtualDesktop && profile.VirtualDesktopGuid is { } vdGuid)
             {
                 bool alreadyCurrent = _virtualDesktops.TryGetCurrentDesktopId(out Guid current) && current == vdGuid;
@@ -292,6 +344,19 @@ public sealed class SwitchOrchestrator
             _store.SetMeta("activeProfileId", profile.Id);
             _store.Audit("switch.ok", JsonSerializer.Serialize(new { profile.Id, profile.Name }));
             FileLog.Write("switch", $"OK -> {profile.Name}");
+
+            // Épingler les pins du profil cible en arrière-plan (best-effort ; un pin déjà
+            // présent est mis à jour en place). Même file que l'unpin sortant : l'ordre est
+            // garanti, la bascule ne bloque jamais sur PowerShell.
+            if (profile.PinnedTaskbarItems.Count > 0)
+            {
+                var toPin = profile.PinnedTaskbarItems.ToList();
+                string targetName = profile.Name;
+                QueueTaskbarPinOperation(
+                    () => _taskbarPinService.PinManyAsync(toPin),
+                    $"Épinglage taskbar {targetName}");
+            }
+
             if (targetLayout.Count > 0)
             {
                 Guid? expectedDesktop = profile.VirtualDesktopGuid;

@@ -1,5 +1,6 @@
 using DeskSphere.Automation;
 using Microsoft.Data.Sqlite;
+using System.Text.Json;
 
 namespace DeskSphere.Core;
 
@@ -34,7 +35,22 @@ public sealed class DeskStore : IDisposable
     {
         int version;
         using (var c = _db.CreateCommand()) { c.CommandText = "PRAGMA user_version"; version = Convert.ToInt32(c.ExecuteScalar()); }
-        if (version >= 2) return;
+        if (version >= 3) return;
+        if (version == 2)
+        {
+            // v3 : épinglages de la barre des tâches par profil.
+            using var tx3 = _db.BeginTransaction();
+            using var cmd3 = _db.CreateCommand();
+            cmd3.Transaction = tx3;
+            cmd3.CommandText = "ALTER TABLE DESKTOPS ADD COLUMN TaskbarPins TEXT NOT NULL DEFAULT '[]'";
+            cmd3.ExecuteNonQuery();
+            using var v3 = _db.CreateCommand();
+            v3.Transaction = tx3;
+            v3.CommandText = "PRAGMA user_version=3";
+            v3.ExecuteNonQuery();
+            tx3.Commit();
+            return;
+        }
         if (version == 1)
         {
             // v2 : catalogue d'icônes du bureau + visibilité par profil.
@@ -79,7 +95,8 @@ public sealed class DeskStore : IDisposable
               SortOrder INTEGER NOT NULL DEFAULT 0,
               CreatedAt TEXT NOT NULL,
               UpdatedAt TEXT NOT NULL,
-              DeletedAt TEXT NULL);
+              DeletedAt TEXT NULL,
+              TaskbarPins TEXT NOT NULL DEFAULT '[]');
 
             CREATE TABLE IF NOT EXISTS ICON_LAYOUTS(
               DesktopId TEXT NOT NULL REFERENCES DESKTOPS(Id) ON DELETE CASCADE,
@@ -143,12 +160,12 @@ public sealed class DeskStore : IDisposable
         using var cmd = _db.CreateCommand();
         cmd.CommandText =
             """
-            INSERT INTO DESKTOPS(Id,Slug,Name,WallpaperPath,DesktopFolderPath,VirtualDesktopGuid,SettingsJson,SortOrder,CreatedAt,UpdatedAt,DeletedAt)
-            VALUES($id,$slug,$name,$wp,$folder,$vdg,$settings,$sort,$created,$updated,NULL)
+            INSERT INTO DESKTOPS(Id,Slug,Name,WallpaperPath,DesktopFolderPath,VirtualDesktopGuid,SettingsJson,SortOrder,CreatedAt,UpdatedAt,DeletedAt,TaskbarPins)
+            VALUES($id,$slug,$name,$wp,$folder,$vdg,$settings,$sort,$created,$updated,NULL,$pins)
             ON CONFLICT(Id) DO UPDATE SET Slug=excluded.Slug, Name=excluded.Name,
               WallpaperPath=excluded.WallpaperPath, DesktopFolderPath=excluded.DesktopFolderPath,
               VirtualDesktopGuid=excluded.VirtualDesktopGuid, SettingsJson=excluded.SettingsJson,
-              SortOrder=excluded.SortOrder, UpdatedAt=excluded.UpdatedAt, DeletedAt=NULL;
+              SortOrder=excluded.SortOrder, UpdatedAt=excluded.UpdatedAt, DeletedAt=NULL, TaskbarPins=excluded.TaskbarPins;
             """;
         Add(cmd, "$id", p.Id);
         Add(cmd, "$slug", p.Slug);
@@ -160,6 +177,7 @@ public sealed class DeskStore : IDisposable
         Add(cmd, "$sort", p.SortOrder);
         Add(cmd, "$created", p.CreatedAt.ToString("O"));
         Add(cmd, "$updated", p.UpdatedAt.ToString("O"));
+        Add(cmd, "$pins", JsonSerializer.Serialize(p.PinnedTaskbarItems));
         cmd.ExecuteNonQuery();
     }
 
@@ -311,14 +329,11 @@ public sealed class DeskStore : IDisposable
         using var cmd = _db.CreateCommand();
         cmd.CommandText = "SELECT ItemName,MonitorId,Dpi,PosX,PosY FROM ICON_LAYOUTS WHERE DesktopId=$id";
         Add(cmd, "$id", desktopId);
-        int countBefore = 0;
         using var r = cmd.ExecuteReader();
         while (r.Read())
         {
-            countBefore++;
             result.Add(new IconLayoutItem(r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4)));
         }
-        FileLog.Write("icons", $"LoadIconLayout: chargé {result.Count} icônes pour le profil {desktopId}");
         return result;
     }
 
@@ -545,6 +560,24 @@ public sealed class DeskStore : IDisposable
         }
     }
 
+    /// <summary>Supprime les entrées du catalogue absentes de l'ensemble fourni (fichier disparu de tous les dossiers).</summary>
+    public int DeleteCatalogItemsNotIn(IReadOnlySet<string> keepKeys)
+    {
+        var stale = ListCatalogItems()
+            .Where(i => !keepKeys.Contains(i.ItemKey))
+            .Select(i => i.ItemKey).ToList();
+        if (stale.Count == 0) return 0;
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "DELETE FROM DESKTOP_ITEMS WHERE ItemKey=$k";
+        foreach (string k in stale)
+        {
+            cmd.Parameters.Clear();
+            Add(cmd, "$k", k);
+            cmd.ExecuteNonQuery();
+        }
+        return stale.Count;
+    }
+
     public IReadOnlyList<DesktopCatalogItem> ListCatalogItems()
     {
         var result = new List<DesktopCatalogItem>();
@@ -600,6 +633,7 @@ public sealed class DeskStore : IDisposable
             CreatedAt = DateTimeOffset.Parse(r.GetString(8)),
             UpdatedAt = DateTimeOffset.Parse(r.GetString(9)),
             DeletedAt = r.IsDBNull(10) ? null : DateTimeOffset.Parse(r.GetString(10)),
+            PinnedTaskbarItems = r.IsDBNull(11) ? new() : JsonSerializer.Deserialize<List<string>>(r.GetString(11)) ?? new(),
         };
     }
 

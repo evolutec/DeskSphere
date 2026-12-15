@@ -34,6 +34,7 @@
 
   <data name="Tab_Profile" xml:space="preserve"><value>配置文件</value></data>
   <data name="Tab_Icons" xml:space="preserve"><value>图标</value></data>
+  <data name="Tab_Taskbar" xml:space="preserve"><value>任务栏</value></data>
   <data name="Tab_Wallpapers" xml:space="preserve"><value>壁纸</value></data>
   <data name="Tab_State" xml:space="preserve"><value>状态</value></data>
   <data name="Tab_Settings" xml:space="preserve"><value>设置</value></data>
@@ -72,6 +73,17 @@
   <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>下次切换到此配置文件时应用。</value></data>
   <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value>（正在恢复位置）</value></data>
   <data name="Icons_IncompleteFormat" xml:space="preserve"><value>修改不完整：{0}</value></data>
+  <data name="TaskbarPins_Intro" xml:space="preserve"><value>选择要固定到所选配置文件任务栏的应用。切换配置文件时，固定内容会自动变更。</value></data>
+  <data name="TaskbarPins_ProfileInfoFormat" xml:space="preserve"><value>“{0}”的固定项——活动配置文件：“{1}”。</value></data>
+  <data name="TaskbarPins_Add" xml:space="preserve"><value>添加应用…</value></data>
+  <data name="TaskbarPins_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="TaskbarPins_RemoveTooltip" xml:space="preserve"><value>从列表中移除</value></data>
+  <data name="TaskbarPins_ToggleTooltip" xml:space="preserve"><value>为此配置文件固定或取消固定</value></data>
+  <data name="TaskbarPins_PinnedNow" xml:space="preserve"><value>已固定到任务栏。</value></data>
+  <data name="TaskbarPins_UnpinnedNow" xml:space="preserve"><value>已从任务栏移除。</value></data>
+  <data name="TaskbarPins_ErrorFormat" xml:space="preserve"><value>更新任务栏失败：{0}</value></data>
+  <data name="TaskbarPins_Empty" xml:space="preserve"><value>未找到已固定的应用。请使用“添加应用…”。</value></data>
+  <data name="TaskbarPins_CountFormat" xml:space="preserve"><value>“{1}”有 {0} 个已固定应用。</value></data>
 
   <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>选择要为所选配置文件显示的壁纸。</value></data>
   <data name="Wallpaper_Current" xml:space="preserve"><value>当前壁纸</value></data>

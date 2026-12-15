@@ -108,6 +108,9 @@ public sealed class IconVisibilityService
         }
 
         store.UpsertCatalogItems(found.Values);
+        // Purge des entrées dont le fichier a disparu partout : sans cela, le catalogue
+        // conserve des lignes fantômes et chaque scan ultérieur croit détecter un changement.
+        store.DeleteCatalogItemsNotIn(found.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
 
         // Nouvelles icônes : scopées au profil actif (créées sous lui), cachées ailleurs.
         if (activeProfileId is not null)

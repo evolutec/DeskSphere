@@ -123,13 +123,21 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Bouton d'action secondaire : bordure seule aux couleurs d'accent du thème,
+             fond transparent au repos ; pleine couleur d'accent au survol. -->
         <Style TargetType="{x:Type Button}" x:Key="Ds.Button.Secondary" BasedOn="{StaticResource Ds.Button.Base}">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DsBorder}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DsAccent}" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource DsPanel}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource DsBorderHover}" />
+                    <Setter Property="Background" Value="{DynamicResource DsAccent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DsAccentHover}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource DsAccentActive}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DsAccentActive}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -140,7 +148,7 @@
             <Setter Property="Foreground" Value="{DynamicResource DsMuted}" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource DsPanel}" />
+                    <Setter Property="Background" Value="{DynamicResource DsAccentSoft}" />
                     <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
                 </Trigger>
             </Style.Triggers>
@@ -159,12 +167,14 @@
             </Style.Triggers>
         </Style>
 
-        <!-- Boutons de sélection du thème (plaquettes sur une ligne) -->
-        <Style TargetType="{x:Type Button}" x:Key="Ds.ThemeButton" BasedOn="{StaticResource Ds.Button.Ghost}">
-            <Setter Property="Padding" Value="12,9" />
+        <!-- Boutons de sélection du thème (plaquettes sur une ligne).
+             Même design que les autres boutons d'action : Secondary au repos
+             (bordure seule), Primary quand l'état actif est appliqué
+             en code (voir SetThemeButtonStyle). -->
+        <Style TargetType="{x:Type Button}" x:Key="Ds.ThemeButton" BasedOn="{StaticResource Ds.Button.Secondary}">
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="MinWidth" Value="112" />
-            <Setter Property="MinHeight" Value="40" />
             <Setter Property="Margin" Value="0,0,8,8" />
         </Style>
 
@@ -179,13 +189,66 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
 
-        <!-- Boutons de sélection des bundles de couleurs (sur une ligne) -->
-        <Style TargetType="{x:Type Button}" x:Key="Ds.BundleButton" BasedOn="{StaticResource Ds.Button.Ghost}">
-            <Setter Property="Padding" Value="12,9" />
-            <Setter Property="FontSize" Value="12.5" />
+        <!-- Boutons de sélection des bundles de couleurs (sur une ligne).
+             Même design que les autres boutons d'action : Secondary au repos,
+             Primary quand l'état actif est appliqué en code (SetBundleButtonStyle). -->
+        <Style TargetType="{x:Type Button}" x:Key="Ds.BundleButton" BasedOn="{StaticResource Ds.Button.Secondary}">
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="MinWidth" Value="104" />
-            <Setter Property="MinHeight" Value="40" />
             <Setter Property="Margin" Value="0,0,8,8" />
+        </Style>
+
+        <!-- Sélection de la langue : RadioButton rendu en pastille-bouton, identique
+             aux Ds.Button.Secondary au repos et Ds.Button.Primary quand coché.
+             Conserve la sémantique RadioButton (groupe exclusif, accessible). -->
+        <Style TargetType="{x:Type RadioButton}" x:Key="Ds.LanguageButton">
+            <Setter Property="FontFamily" Value="{StaticResource DsFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource DsForeground}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DsAccent}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccent}" />
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccentHover}" />
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccentHover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource DsAccentActive}" />
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource DsAccentActive}" />
+                                <Setter Property="Foreground" Value="{DynamicResource DsAccentForeground}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="{x:Type ContextMenu}">

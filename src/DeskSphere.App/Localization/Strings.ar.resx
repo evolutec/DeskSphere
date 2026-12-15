@@ -34,6 +34,7 @@
 
   <data name="Tab_Profile" xml:space="preserve"><value>الملف</value></data>
   <data name="Tab_Icons" xml:space="preserve"><value>الأيقونات</value></data>
+  <data name="Tab_Taskbar" xml:space="preserve"><value>شريط المهام</value></data>
   <data name="Tab_Wallpapers" xml:space="preserve"><value>الخلفيات</value></data>
   <data name="Tab_State" xml:space="preserve"><value>الحالة</value></data>
   <data name="Tab_Settings" xml:space="preserve"><value>الإعدادات</value></data>
@@ -72,6 +73,17 @@
   <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>يُطبَّق عند التبديل التالي إلى هذا الملف.</value></data>
   <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value> (المواضع قيد الاستعادة)</value></data>
   <data name="Icons_IncompleteFormat" xml:space="preserve"><value>تعديل غير مكتمل: {0}</value></data>
+  <data name="TaskbarPins_Intro" xml:space="preserve"><value>اختر التطبيقات المثبتة على شريط المهام لملف التعريف المحدد. تتغير التثبيتات تلقائيًا عند تبديل ملف التعريف.</value></data>
+  <data name="TaskbarPins_ProfileInfoFormat" xml:space="preserve"><value>تثبيتات «{0}» — ملف التعريف النشط: «{1}».</value></data>
+  <data name="TaskbarPins_Add" xml:space="preserve"><value>إضافة تطبيق…</value></data>
+  <data name="TaskbarPins_Refresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="TaskbarPins_RemoveTooltip" xml:space="preserve"><value>إزالة من القائمة</value></data>
+  <data name="TaskbarPins_ToggleTooltip" xml:space="preserve"><value>التثبيت أو الإزالة لملف التعريف هذا</value></data>
+  <data name="TaskbarPins_PinnedNow" xml:space="preserve"><value>تم التثبيت على شريط المهام.</value></data>
+  <data name="TaskbarPins_UnpinnedNow" xml:space="preserve"><value>تمت الإزالة من شريط المهام.</value></data>
+  <data name="TaskbarPins_ErrorFormat" xml:space="preserve"><value>فشل تحديث شريط المهام: {0}</value></data>
+  <data name="TaskbarPins_Empty" xml:space="preserve"><value>لم يتم العثور على أي تطبيق مثبت. استخدم «إضافة تطبيق…».</value></data>
+  <data name="TaskbarPins_CountFormat" xml:space="preserve"><value>{0} تطبيق(ات) مثبتة لـ «{1}».</value></data>
 
   <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>اختر الخلفية المعروضة للملف المختار.</value></data>
   <data name="Wallpaper_Current" xml:space="preserve"><value>الخلفية الحالية</value></data>

@@ -11,6 +11,8 @@ public sealed class DesktopProfile
     public string? DesktopFolderPath { get; set; }
     /// <summary>GUID du bureau virtuel Windows associé, si l'adaptateur interne l'a résolu. Nullable : l'API publique ne le donne pas.</summary>
     public Guid? VirtualDesktopGuid { get; set; }
+    /// <summary>Chemins des éléments épinglés à la barre des tâches pour ce profil (.lnk, .exe, .msc, .cpl, dossier, AUMID UWP…).</summary>
+    public List<string> PinnedTaskbarItems { get; set; } = new();
     public string SettingsJson { get; set; } = "{}";
     public int SortOrder { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

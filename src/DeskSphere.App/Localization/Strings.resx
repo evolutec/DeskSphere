@@ -34,6 +34,7 @@
 
   <data name="Tab_Profile" xml:space="preserve"><value>Profile</value></data>
   <data name="Tab_Icons" xml:space="preserve"><value>Icons</value></data>
+  <data name="Tab_Taskbar" xml:space="preserve"><value>Taskbar</value></data>
   <data name="Tab_Wallpapers" xml:space="preserve"><value>Wallpapers</value></data>
   <data name="Tab_State" xml:space="preserve"><value>Status</value></data>
   <data name="Tab_Settings" xml:space="preserve"><value>Settings</value></data>
@@ -72,6 +73,17 @@
   <data name="Icons_AppliedNextSwitch" xml:space="preserve"><value>Applied on next switch to this profile.</value></data>
   <data name="Icons_RestoringPositionsSuffix" xml:space="preserve"><value> (positions being restored)</value></data>
   <data name="Icons_IncompleteFormat" xml:space="preserve"><value>Incomplete change: {0}</value></data>
+  <data name="TaskbarPins_Intro" xml:space="preserve"><value>Choose the apps pinned to the taskbar for the selected profile. Pins change automatically when switching profiles.</value></data>
+  <data name="TaskbarPins_ProfileInfoFormat" xml:space="preserve"><value>Pinned apps for “{0}” — active profile: “{1}”.</value></data>
+  <data name="TaskbarPins_Add" xml:space="preserve"><value>Add an app…</value></data>
+  <data name="TaskbarPins_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="TaskbarPins_RemoveTooltip" xml:space="preserve"><value>Remove from this list</value></data>
+  <data name="TaskbarPins_ToggleTooltip" xml:space="preserve"><value>Pin or unpin for this profile</value></data>
+  <data name="TaskbarPins_PinnedNow" xml:space="preserve"><value>Pinned to the taskbar.</value></data>
+  <data name="TaskbarPins_UnpinnedNow" xml:space="preserve"><value>Removed from the taskbar.</value></data>
+  <data name="TaskbarPins_ErrorFormat" xml:space="preserve"><value>Taskbar update failed: {0}</value></data>
+  <data name="TaskbarPins_Empty" xml:space="preserve"><value>No pinned app found. Use “Add an app…”.</value></data>
+  <data name="TaskbarPins_CountFormat" xml:space="preserve"><value>{0} pinned app(s) for “{1}”.</value></data>
 
   <data name="Wallpaper_ChooseForProfile" xml:space="preserve"><value>Choose the wallpaper shown for the selected profile.</value></data>
   <data name="Wallpaper_Current" xml:space="preserve"><value>Current wallpaper</value></data>

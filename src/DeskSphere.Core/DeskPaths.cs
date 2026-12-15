@@ -17,6 +17,8 @@ public static class DeskPaths
     public static string WallpapersDir => Path.Combine(Root, "Wallpapers");
     public static string LogsDir => Path.Combine(Root, "Logs");
     public static string WidgetsDir => Path.Combine(Root, "Widgets");
+    /// <summary>Copies possédées des raccourcis épinglés à la barre des tâches (survivent aux unpin Windows).</summary>
+    public static string TaskbarPinsDir => Path.Combine(Root, "TaskbarPins");
 
     public static string DesktopFolderForSlug(string slug) => Path.Combine(DesktopsDir, slug);
 
@@ -48,7 +50,7 @@ public static class DeskPaths
 
     public static void EnsureCreated()
     {
-        foreach (var d in new[] { Root, DatabaseDir, DesktopsDir, WallpapersDir, LogsDir, WidgetsDir })
+        foreach (var d in new[] { Root, DatabaseDir, DesktopsDir, WallpapersDir, LogsDir, WidgetsDir, TaskbarPinsDir })
             Directory.CreateDirectory(d);
     }
 

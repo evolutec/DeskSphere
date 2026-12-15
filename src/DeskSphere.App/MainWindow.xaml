@@ -127,7 +127,7 @@
                                         <TextBlock x:Name="IconInfo" Style="{StaticResource Ds.Text.Body}"
                                                    Foreground="{DynamicResource DsMuted}" Margin="0,0,0,0" FontSize="11.5" />
                                         <Button x:Name="SaveProfileButton" Content="{loc:Loc Profile_Save}" Click="SaveProfile_Click"
-                                                Style="{StaticResource Ds.Button.Primary}" Margin="0,16,0,0" />
+                                                Style="{StaticResource Ds.Button.Secondary}" HorizontalAlignment="Left" Margin="0,16,0,0" />
                                     </StackPanel>
                                 </Border>
 
@@ -203,6 +203,127 @@
                                                                   HorizontalAlignment="Left" VerticalAlignment="Top"
                                                                   ToolTip="{loc:Loc Icons_ToggleTooltip}"
                                                                   Style="{StaticResource Ds.Input.Check}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Onglet : Barre des tâches -->
+                    <TabItem x:Name="TaskbarPinsTabItem" Header="{loc:Loc Tab_Taskbar}" Style="{StaticResource Ds.Tab.Modern}">
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden" Padding="0,0,12,0">
+                            <StackPanel Margin="0">
+                                <!-- Card : actions et info du profil -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,16" Padding="20">
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Loc TaskbarPins_Intro}"
+                                                   Style="{StaticResource Ds.Text.Subheading}" FontSize="15" Margin="0,0,0,14" TextWrapping="Wrap" />
+
+                                        <WrapPanel Margin="0,0,0,14">
+                                            <Button Content="{loc:Loc TaskbarPins_Add}" Click="AddTaskbarPin_Click"
+                                                    Style="{StaticResource Ds.Button.Secondary}" Padding="12,8" />
+                                            <Button Content="{loc:Loc TaskbarPins_Refresh}" Click="RefreshTaskbarPins_Click"
+                                                    Style="{StaticResource Ds.Button.Secondary}" Padding="12,8" Margin="8,0,0,0" />
+                                            <TextBlock x:Name="TaskbarPinStatus" Foreground="{DynamicResource DsMuted}"
+                                                       VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12" />
+                                        </WrapPanel>
+
+                                        <TextBlock x:Name="TaskbarPinProfileInfo" Style="{StaticResource Ds.Text.Body}"
+                                                   Foreground="{DynamicResource DsForeground}" FontSize="12.5" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Preview : barre des tâches simulée (icônes seules des épinglages du profil).
+                                     Fond gris neutre semi-opaque : les logos blancs (ChatGPT) comme colorés/noirs
+                                     restent lisibles en thème clair comme en thème sombre. -->
+                                <Border Margin="0,0,0,16" Padding="14,10" CornerRadius="10" BorderThickness="1">
+                                    <Border.Background>
+                                        <SolidColorBrush Color="#808080" Opacity="0.45" />
+                                    </Border.Background>
+                                    <Border.BorderBrush>
+                                        <SolidColorBrush Color="#FFFFFF" Opacity="0.20" />
+                                    </Border.BorderBrush>
+                                    <ItemsControl x:Name="TaskbarPreviewBar" MinHeight="28">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Image Source="{Binding Icon}" Width="28" Height="28" Stretch="Uniform"
+                                                       Margin="5,0" ToolTip="{Binding DisplayName}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <!-- Card : applications candidates à l'épinglage, en grille de petites cards.
+                                     Pastille d'icône gris neutre quasi opaque pour le même contraste clair/sombre. -->
+                                <Border Style="{StaticResource Ds.Card}" Margin="0,0,0,0" Padding="20">
+                                    <ListBox x:Name="TaskbarPinList" Background="Transparent" BorderThickness="0"
+                                             Foreground="{DynamicResource DsForeground}" HorizontalContentAlignment="Left"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="182" Height="118" Margin="4" Padding="10,8"
+                                                        CornerRadius="10" BorderThickness="1">
+                                                    <Border.Background>
+                                                        <SolidColorBrush Color="#808080" Opacity="0.16" />
+                                                    </Border.Background>
+                                                    <Border.BorderBrush>
+                                                        <SolidColorBrush Color="#FFFFFF" Opacity="0.14" />
+                                                    </Border.BorderBrush>
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="*" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+                                                        <Grid Grid.Row="0">
+                                                            <CheckBox IsChecked="{Binding Pinned, Mode=TwoWay}"
+                                                                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                                      ToolTip="{loc:Loc TaskbarPins_ToggleTooltip}"
+                                                                      Style="{StaticResource Ds.Input.Check}" />
+                                                            <Button Content="✕" FontSize="12" Padding="4,0"
+                                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                    MinWidth="26" MinHeight="26"
+                                                                    ToolTip="{loc:Loc TaskbarPins_RemoveTooltip}"
+                                                                    Click="RemoveTaskbarPin_Click" Tag="{Binding}">
+                                                                <Button.Style>
+                                                                    <Style TargetType="Button" BasedOn="{StaticResource Ds.Button.Ghost}">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding CanRemove}" Value="False">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Button.Style>
+                                                            </Button>
+                                                        </Grid>
+                                                        <Border Grid.Row="1" Width="44" Height="44" CornerRadius="10"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <Border.Background>
+                                                                <SolidColorBrush Color="#8A8A8A" Opacity="0.90" />
+                                                            </Border.Background>
+                                                            <Image Source="{Binding Icon}" Width="30" Height="30"
+                                                                   Stretch="Uniform" HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+                                                        </Border>
+                                                        <TextBlock Grid.Row="2" Text="{Binding DisplayName}"
+                                                                   ToolTip="{Binding Path}" HorizontalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
+                                                                   Foreground="{DynamicResource DsForeground}" />
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -494,7 +615,7 @@
                                         <TextBlock Text="{loc:Loc Integration_Heading}" Style="{StaticResource Ds.Text.Heading}" FontSize="16" Margin="0,0,0,4" />
                                         <TextBlock Text="{loc:Loc Integration_Description}"
                                                    Style="{StaticResource Ds.Text.Subheading}" Margin="0,0,0,14" />
-                                        <CheckBox x:Name="TitleBarMoverCheck" Margin="0,0,0,10"
+                                        <CheckBox x:Name="TitleBarMoverCheck" Margin="0,0,0,10" Style="{StaticResource Ds.Input.Check}"
                                                   Checked="IntegrationCheck_Changed" Unchecked="IntegrationCheck_Changed">
                                             <StackPanel Margin="6,0,0,0">
                                                 <TextBlock Text="{loc:Loc Integration_TitleBarLabel}" Style="{StaticResource Ds.Text.Body}" />
